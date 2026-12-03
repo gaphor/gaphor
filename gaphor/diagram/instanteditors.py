@@ -10,6 +10,7 @@ from gaphor.diagram.presentation import LinePresentation, Named, Valued
 from gaphor.transaction import Transaction
 from gaphor.UML.uml import LiteralString
 
+
 @singledispatch
 def instant_editor(
     item: Item, view, event_manager, pos: tuple[int, int] | None = None
