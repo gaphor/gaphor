@@ -8,6 +8,7 @@ from gi.repository import Gdk, Gtk
 
 from gaphor.diagram.presentation import LinePresentation, Named, Valued
 from gaphor.transaction import Transaction
+from gaphor.UML.recipes import get_literal_value_as_string
 from gaphor.UML.uml import LiteralString
 
 
@@ -68,10 +69,10 @@ def valued_item_editor(item, view, event_manager, pos=None) -> bool:
         box = Rectangle(x, y, w, h)
     else:
         box = view.get_item_bounding_box(item)
-    if isinstance(subject.value, str):
-        value = subject.value or ""
+    if subject.value is None:
+        value = ""
     else:
-        value = subject.value.value or ""
+        value = get_literal_value_as_string(subject.value) or ""
     entry = popup_entry(value)
 
     def update_text():
