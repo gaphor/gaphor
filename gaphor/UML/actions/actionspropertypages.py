@@ -118,6 +118,7 @@ class ValueSpecificationActionPropertyPage(PropertyPageBase):
     def construct(self):
         builder = new_builder("value-specifiation-action-editor")
 
+        assert self.watcher
         value_entry = builder.get_object("value")
         value_entry.set_text(self._value_text())
 
