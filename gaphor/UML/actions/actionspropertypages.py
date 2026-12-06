@@ -113,20 +113,31 @@ class ValueSpecificationActionPropertyPage(PropertyPageBase):
     def __init__(self, item, event_manager):
         self.subject = item
         self.event_manager = event_manager
+        self.watcher = item.watcher() if item else None
 
     def construct(self):
         builder = new_builder("value-specifiation-action-editor")
 
         value_entry = builder.get_object("value")
-        value_text = ""
+        value_entry.set_text(self._value_text())
+
+        @handler_blocking(value_entry, "changed", self._on_value_change)
+        def handler(event):
+            if self._value_text() != value_entry.get_text():
+                value_entry.set_text(self._value_text())
+
+        self.watcher.watch("value", handler)
+
+        return unsubscribe_all_on_destroy(
+            builder.get_object("value-specifiation-action-editor"), self.watcher
+        )
+
+    def _value_text(self):
         if self.subject.value:
             raw_value = UML.recipes.get_literal_value_as_string(self.subject.value)
             if isinstance(raw_value, str):
-                value_text = raw_value
-        value_entry.set_text(value_text)
-        value_entry.connect("changed", self._on_value_change)
-
-        return builder.get_object("value-specifiation-action-editor")
+                return raw_value
+        return ""
 
     def _on_value_change(self, entry):
         value_str = entry.get_text().strip()
