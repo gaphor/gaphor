@@ -2,7 +2,7 @@ import pytest
 
 from gaphor import UML
 from gaphor.core.format import format, parse
-from gaphor.diagram.copypaste import copy_full, paste_full
+from gaphor.diagram.copypaste import copy_full, duplicate_diagram, paste_full
 from gaphor.diagram.tests.fixtures import (
     connect,
     copy_and_paste_link,
@@ -15,6 +15,7 @@ from gaphor.UML.classes import (
     EnumerationItem,
     InterfaceItem,
 )
+from gaphor.UML.classes.interface import Folded
 
 
 @pytest.mark.parametrize(
@@ -218,3 +219,19 @@ def test_copy_property_default_value(diagram, element_factory):
 
     assert new_prop.defaultValue
     assert new_prop.defaultValue.value == "foo"
+
+
+def test_duplicate_diagram_with_folded_interface(diagram, element_factory):
+    iface_item = diagram.create(
+        InterfaceItem, subject=element_factory.create(UML.Interface)
+    )
+    iface_item.folded = Folded.PROVIDED
+    diagram.update({iface_item})
+
+    new_diagram = duplicate_diagram(diagram)
+    (new_iface_item,) = new_diagram.ownedPresentation
+    new_diagram.update({new_iface_item})
+
+    assert new_iface_item.folded == Folded.PROVIDED
+    assert (iface_item.width, iface_item.height) == (20, 20)
+    assert (new_iface_item.width, new_iface_item.height) == (20, 20)

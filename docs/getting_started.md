@@ -133,6 +133,10 @@ _model element_ in different diagrams.
 <kbd>Ctrl</kbd>+<kbd>v</kbd> does a "shallow" paste. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>v</kbd> does a "deep" paste.
 ```
 
+To copy a complete diagram, right-click the diagram in the Model Browser and
+select _Duplicate_. The items in the new diagram are backed by the same model
+elements as the items in the original diagram.
+
 ### Undo and Redo
 
 Undo a change press <kbd>Ctrl</kbd>+<kbd>z</kbd> or left-click on the back arrow
