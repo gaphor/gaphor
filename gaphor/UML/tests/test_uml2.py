@@ -283,6 +283,21 @@ def test_property_navigability(factory):
     assert a.memberEnd[1].navigability is None
 
 
+def test_property_navigability_with_signal(factory):
+    c = factory.create(UML.Class)
+    s = factory.create(UML.Signal)
+    a = UML.recipes.create_association(c, s)
+    class_end, signal_end = a.memberEnd
+
+    UML.recipes.set_navigability(a, class_end, True)
+    UML.recipes.set_navigability(a, signal_end, True)
+
+    assert class_end in s.ownedAttribute
+    assert class_end.navigability is True
+    assert signal_end in c.ownedAttribute
+    assert signal_end.navigability is True
+
+
 def test_property_navigability_with_extension_end(factory):
     p = factory.create(UML.Property)
     assert p.navigability is None

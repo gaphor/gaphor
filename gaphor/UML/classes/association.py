@@ -102,7 +102,7 @@ class AssociationItem(Named, LinePresentation[UML.Association]):
         ).watch("tail_subject", self.on_association_end_endings)
 
         # For types, see the Association.navigability override
-        for t in [UML.Class, UML.DataType, UML.Interface]:
+        for t in [UML.Class, UML.DataType, UML.Interface, UML.Signal]:
             self.watch(
                 f"subject[Association].memberEnd.type[{t.__name__}].ownedAttribute",
                 self.on_association_end_endings,

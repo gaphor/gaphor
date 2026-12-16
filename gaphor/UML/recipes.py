@@ -42,6 +42,7 @@ from gaphor.UML.uml import (
     Port,
     Property,
     Realization,
+    Signal,
     Slot,
     Stereotype,
     StructuralFeature,
@@ -311,6 +312,7 @@ TYPES_WITH_OWNED_ATTRIBUTE = (
     Class,
     DataType,
     Interface,
+    Signal,
     StructuredClassifier,
 )
 

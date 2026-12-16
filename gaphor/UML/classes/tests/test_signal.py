@@ -7,8 +7,10 @@ from gaphor.core.modeling.diagram import StyledItem
 from gaphor.diagram.drop import drop
 from gaphor.diagram.tests.fixtures import connect
 from gaphor.diagram.text import FontWeight
+from gaphor.UML.classes.association import AssociationItem, draw_tail_navigable
 from gaphor.UML.classes.classestoolbox import classes
 from gaphor.UML.classes.generalization import GeneralizationItem
+from gaphor.UML.classes.klass import ClassItem
 from gaphor.UML.classes.signal import SignalItem
 from gaphor.UML.toolbox import uml_element_types
 
@@ -145,3 +147,46 @@ def test_generalization_between_signals(create):
 
     assert generalization.subject.general is general.subject
     assert generalization.subject.specific is specific.subject
+
+
+def test_navigable_association_from_class_to_signal(create):
+    klass = create(ClassItem, UML.Class)
+    signal = create(SignalItem, UML.Signal)
+    association = create(AssociationItem)
+    connect(association, association.head, klass)
+    connect(association, association.tail, signal)
+
+    UML.recipes.set_navigability(association.subject, association.tail_subject, True)
+
+    assert association.tail_subject.type is signal.subject
+    assert association.tail_subject in klass.subject.ownedAttribute
+    assert association.tail_subject.navigability is True
+    assert association.draw_tail is draw_tail_navigable
+
+
+def test_navigable_association_from_signal_to_class(create):
+    signal = create(SignalItem, UML.Signal)
+    klass = create(ClassItem, UML.Class)
+    association = create(AssociationItem)
+    connect(association, association.head, signal)
+    connect(association, association.tail, klass)
+
+    UML.recipes.set_navigability(association.subject, association.tail_subject, True)
+
+    assert association.tail_subject.type is klass.subject
+    assert association.tail_subject in signal.subject.ownedAttribute
+    assert association.tail_subject.navigability is True
+    assert association.draw_tail is draw_tail_navigable
+
+
+def test_association_end_is_not_shown_as_signal_attribute(create):
+    signal = create(SignalItem, UML.Signal)
+    klass = create(ClassItem, UML.Class)
+    association = create(AssociationItem)
+    connect(association, association.head, signal)
+    connect(association, association.tail, klass)
+
+    UML.recipes.set_navigability(association.subject, association.tail_subject, True)
+
+    assert association.tail_subject in signal.subject.ownedAttribute
+    assert len(compartments(signal)[0].child.children) == 0
