@@ -213,9 +213,45 @@ class NamePropertyPage(PropertyPageBase):
         return builder.get_object("name-editor")
 
 
+class LineStylePropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("orthogonal", lambda *_: self.notify("orthogonal"))
+        self.watcher.watch("horizontal", lambda *_: self.notify("horizontal"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def orthogonal(self) -> bool:
+        return self.item.orthogonal
+
+    @orthogonal.setter  # type: ignore[no-redef]
+    def orthogonal(self, orthogonal: bool):
+        with Transaction(self.event_manager):
+            if len(self.item.handles()) < 3:
+                line_segment = Segment(self.item, self.item.diagram)
+                line_segment.split_segment(0)
+            self.item.orthogonal = orthogonal
+            self.item.request_update()
+
+    @GObject.Property(type=bool, default=False)
+    def horizontal(self) -> bool:
+        return self.item.horizontal
+
+    @horizontal.setter  # type: ignore[no-redef]
+    def horizontal(self, horizontal: bool):
+        with Transaction(self.event_manager):
+            self.item.horizontal = horizontal
+            self.item.request_update()
+
+
 @PropertyPages.register(gaphas.item.Line)
 class LineStylePage(PropertyPageBase):
-    """Basic line style properties: color, orthogonal, etc."""
+    """Basic line orientation properties."""
 
     order = 400
 
@@ -223,42 +259,14 @@ class LineStylePage(PropertyPageBase):
         super().__init__()
         self.item = item
         self.event_manager = event_manager
-        self.horizontal_button: Gtk.Button
 
     def construct(self):
         builder = new_builder(
             "line-editor",
-            signals={
-                "rectilinear-changed": (self._on_orthogonal_change,),
-                "orientation-changed": (self._on_horizontal_change,),
-            },
+            binding=LineStylePropertyBinding(self.item, self.event_manager),
         )
 
-        rectilinear_button = builder.get_object("line-rectilinear")
-        horizontal_button = builder.get_object("flip-orientation")
-
-        self.horizontal_button = horizontal_button
-
-        rectilinear_button.set_active(self.item.orthogonal)
-        horizontal_button.set_active(self.item.horizontal)
-        horizontal_button.set_sensitive(self.item.orthogonal)
-
         return builder.get_object("line-editor")
-
-    def _on_orthogonal_change(self, button, gparam):
-        with Transaction(self.event_manager):
-            if len(self.item.handles()) < 3:
-                line_segment = Segment(self.item, self.item.diagram)
-                line_segment.split_segment(0)
-            active = button.get_active()
-            self.item.orthogonal = active
-            self.item.request_update()
-            self.horizontal_button.set_sensitive(active)
-
-    def _on_horizontal_change(self, button, gparam):
-        with Transaction(self.event_manager):
-            self.item.horizontal = button.get_active()
-            self.item.request_update()
 
 
 class NotePropertyBinding(GObject.Object):
