@@ -1,6 +1,7 @@
 import pytest
 
 from gaphor import UML
+from gaphor.diagram.propertypages import PropertyPages
 from gaphor.diagram.tests.fixtures import find
 from gaphor.UML.classes.classespropertypages import (
     AttributesPage,
@@ -98,6 +99,48 @@ def test_attributes_page_add_attribute(element_factory, event_manager):
 
     assert subject.attribute[0].name == "attr"
     assert subject.attribute[0].typeValue == "str"
+
+
+def test_attributes_page_add_attribute_to_signal(element_factory, event_manager):
+    subject = element_factory.create(UML.Signal)
+
+    property_page = AttributesPage(subject, event_manager)
+
+    assert property_page.construct()
+    property_page.model.get_item(0).attribute = "+ attr: str"
+
+    assert subject.ownedAttribute[0].name == "attr"
+    assert subject.ownedAttribute[0].typeValue == "str"
+
+
+def test_signal_has_attributes_but_no_operations(
+    diagram, element_factory, event_manager
+):
+    item = diagram.create(
+        UML.classes.SignalItem, subject=element_factory.create(UML.Signal)
+    )
+
+    subject_pages = list(PropertyPages.find(item.subject))
+    item_pages = list(PropertyPages.find(item))
+
+    assert AttributesPage in subject_pages
+    assert OperationsPage not in subject_pages
+    assert OperationsPage(item.subject, event_manager).construct() is None
+    assert ShowAttributesPage in item_pages
+    assert ShowOperationsPage not in item_pages
+
+
+def test_show_attributes_page_for_signal(diagram, element_factory, event_manager):
+    item = diagram.create(
+        UML.classes.SignalItem, subject=element_factory.create(UML.Signal)
+    )
+    property_page = ShowAttributesPage(item, event_manager)
+
+    widget = property_page.construct()
+    show_attributes = find(widget, "show-attributes")
+    show_attributes.set_active(False)
+
+    assert not item.show_attributes
 
 
 def test_attribute_create_model(element_factory, event_manager):

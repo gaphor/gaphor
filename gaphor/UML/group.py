@@ -164,8 +164,9 @@ def behavior_ungroup(parent, element) -> bool:
 @group.register(UML.Class, UML.Property)
 @group.register(UML.DataType, UML.Property)
 @group.register(UML.Interface, UML.Property)
+@group.register(UML.Signal, UML.Property)
 def property_group(
-    parent: UML.Artifact | UML.Class | UML.DataType | UML.Interface,
+    parent: UML.Artifact | UML.Class | UML.DataType | UML.Interface | UML.Signal,
     element: UML.Property,
 ) -> bool:
     if element.association:
@@ -182,8 +183,9 @@ def property_group(
 @ungroup.register(UML.Class, UML.Property)
 @ungroup.register(UML.DataType, UML.Property)
 @ungroup.register(UML.Interface, UML.Property)
+@ungroup.register(UML.Signal, UML.Property)
 def property_ungroup(
-    parent: UML.Artifact | UML.Class | UML.DataType | UML.Interface,
+    parent: UML.Artifact | UML.Class | UML.DataType | UML.Interface | UML.Signal,
     element: UML.Property,
 ) -> bool:
     if not element.association and element in parent.ownedAttribute:

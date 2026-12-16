@@ -10,6 +10,7 @@ from gaphor.UML import (
     Operation,
     Parameter,
     Property,
+    Signal,
 )
 from gaphor.UML.copypaste import copy_multiplicity, copy_named_element
 
@@ -34,6 +35,13 @@ def copy_enumeration(element: Enumeration):
         element.ownedOperation,
         element.ownedLiteral,
     ):
+        yield from copy(feature)
+
+
+@copy.register
+def copy_signal(element: Signal):
+    yield element.id, copy_named_element(element)
+    for feature in element.ownedAttribute:
         yield from copy(feature)
 
 

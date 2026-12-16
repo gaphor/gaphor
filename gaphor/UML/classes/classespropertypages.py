@@ -21,6 +21,7 @@ from gaphor.UML.classes.datatype import DataTypeItem
 from gaphor.UML.classes.enumeration import EnumerationItem
 from gaphor.UML.classes.interface import Folded, InterfaceItem
 from gaphor.UML.classes.klass import ClassItem
+from gaphor.UML.classes.signal import SignalItem
 from gaphor.UML.deployments.connector import ConnectorItem
 from gaphor.UML.propertypages import (
     check_button_handlers,
@@ -229,15 +230,20 @@ ATTRIBUTES_PAGE_CLASSIFIERS = [
     UML.Enumeration,
     UML.Interface,
     UML.PrimitiveType,
+    UML.Signal,
     UML.Stereotype,
 ]
 
-OPERATIONS_PAGE_CLASSIFIERS = list(ATTRIBUTES_PAGE_CLASSIFIERS)
+# A Signal has attributes, but no operations
+OPERATIONS_PAGE_CLASSIFIERS = [
+    c for c in ATTRIBUTES_PAGE_CLASSIFIERS if c is not UML.Signal
+]
 
 
 @PropertyPages.register(UML.DataType)
 @PropertyPages.register(UML.Class)
 @PropertyPages.register(UML.Interface)
+@PropertyPages.register(UML.Signal)
 class AttributesPage(PropertyPageBase):
     order = 20
 
@@ -314,6 +320,7 @@ class AttributesPage(PropertyPageBase):
 @PropertyPages.register(ClassItem)
 @PropertyPages.register(EnumerationItem)
 @PropertyPages.register(InterfaceItem)
+@PropertyPages.register(SignalItem)
 class ShowAttributesPage(PropertyPageBase):
     order = 21
 

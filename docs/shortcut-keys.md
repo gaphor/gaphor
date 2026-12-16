@@ -64,6 +64,7 @@ Shortcut keys are specific to a modelling language - any that are not re-defined
 |primitive | <kbd>Shift</kbd><kbd>H</kbd>|
 |profile | <kbd>r</kbd>|
 |shared-association | <kbd>Shift</kbd><kbd>Q</kbd>|
+|signal | None|
 |state | <kbd>s</kbd>|
 |stereotype | <kbd>z</kbd>|
 |transition | <kbd>Shift</kbd><kbd>T</kbd>|
