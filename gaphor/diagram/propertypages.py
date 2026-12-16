@@ -166,6 +166,27 @@ class TypeLabelPropertyPage(PropertyPageBase):
         return builder.get_object("type-label-editor")
 
 
+class NamePropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("name", lambda *_: self.notify("name"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def name(self) -> str:
+        return self.subject.name or ""
+
+    @name.setter  # type: ignore[no-redef]
+    def name(self, name: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.subject.name = name
+
+
 @PropertyPages.register(Diagram)
 class NamePropertyPage(PropertyPageBase):
     """An adapter which works for any named item view.
@@ -179,41 +200,58 @@ class NamePropertyPage(PropertyPageBase):
         super().__init__()
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject.watcher() if subject else None
 
     def construct(self):
         if not self.subject:
             return
 
-        assert self.watcher
         builder = new_builder(
             "name-editor",
+            binding=NamePropertyBinding(self.subject, self.event_manager),
         )
 
-        subject = self.subject
+        return builder.get_object("name-editor")
 
-        entry = builder.get_object("name-entry")
-        entry.set_text(subject and subject.name or "")
 
-        @handler_blocking(entry, "changed", self._on_name_changed)
-        def handler(event):
-            if event.element is subject and (event.new_value or "") != entry.get_text():
-                entry.set_text(event.new_value or "")
+class LineStylePropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("orthogonal", lambda *_: self.notify("orthogonal"))
+        self.watcher.watch("horizontal", lambda *_: self.notify("horizontal"))
 
-        self.watcher.watch("name", handler)
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
 
-        return unsubscribe_all_on_destroy(
-            builder.get_object("name-editor"), self.watcher
-        )
+    @GObject.Property(type=bool, default=False)
+    def orthogonal(self) -> bool:
+        return self.item.orthogonal
 
-    def _on_name_changed(self, entry):
-        with Transaction(self.event_manager, context="editing"):
-            self.subject.name = entry.get_text()
+    @orthogonal.setter  # type: ignore[no-redef]
+    def orthogonal(self, orthogonal: bool):
+        with Transaction(self.event_manager):
+            if len(self.item.handles()) < 3:
+                line_segment = Segment(self.item, self.item.diagram)
+                line_segment.split_segment(0)
+            self.item.orthogonal = orthogonal
+            self.item.request_update()
+
+    @GObject.Property(type=bool, default=False)
+    def horizontal(self) -> bool:
+        return self.item.horizontal
+
+    @horizontal.setter  # type: ignore[no-redef]
+    def horizontal(self, horizontal: bool):
+        with Transaction(self.event_manager):
+            self.item.horizontal = horizontal
+            self.item.request_update()
 
 
 @PropertyPages.register(gaphas.item.Line)
 class LineStylePage(PropertyPageBase):
-    """Basic line style properties: color, orthogonal, etc."""
+    """Basic line orientation properties."""
 
     order = 400
 
@@ -221,42 +259,35 @@ class LineStylePage(PropertyPageBase):
         super().__init__()
         self.item = item
         self.event_manager = event_manager
-        self.horizontal_button: Gtk.Button
 
     def construct(self):
         builder = new_builder(
             "line-editor",
-            signals={
-                "rectilinear-changed": (self._on_orthogonal_change,),
-                "orientation-changed": (self._on_horizontal_change,),
-            },
+            binding=LineStylePropertyBinding(self.item, self.event_manager),
         )
-
-        rectilinear_button = builder.get_object("line-rectilinear")
-        horizontal_button = builder.get_object("flip-orientation")
-
-        self.horizontal_button = horizontal_button
-
-        rectilinear_button.set_active(self.item.orthogonal)
-        horizontal_button.set_active(self.item.horizontal)
-        horizontal_button.set_sensitive(self.item.orthogonal)
 
         return builder.get_object("line-editor")
 
-    def _on_orthogonal_change(self, button, gparam):
-        with Transaction(self.event_manager):
-            if len(self.item.handles()) < 3:
-                line_segment = Segment(self.item, self.item.diagram)
-                line_segment.split_segment(0)
-            active = button.get_active()
-            self.item.orthogonal = active
-            self.item.request_update()
-            self.horizontal_button.set_sensitive(active)
 
-    def _on_horizontal_change(self, button, gparam):
-        with Transaction(self.event_manager):
-            self.item.horizontal = button.get_active()
-            self.item.request_update()
+class NotePropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("note", lambda *_: self.notify("note"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def note(self) -> str:
+        return self.subject.note or ""
+
+    @note.setter  # type: ignore[no-redef]
+    def note(self, note: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.subject.note = note
 
 
 class NotePropertyPage(PropertyPageBase):
@@ -267,37 +298,17 @@ class NotePropertyPage(PropertyPageBase):
     def __init__(self, subject, event_manager):
         self.subject = subject.subject if isinstance(subject, Presentation) else subject
         self.event_manager = event_manager
-        self.watcher = self.subject and self.subject.watcher()
 
     def construct(self):
-        subject = self.subject
-
-        if not subject:
+        if not self.subject:
             return
 
-        builder = new_builder("note-editor")
-        text_view = builder.get_object("note")
-
-        buffer = Gtk.TextBuffer()
-        if subject.note:
-            buffer.set_text(subject.note)
-        text_view.set_buffer(buffer)
-
-        @handler_blocking(buffer, "changed", self._on_body_change)
-        def handler(event):
-            if not text_view.props.has_focus:
-                buffer.set_text(event.new_value or "")
-
-        self.watcher.watch("note", handler)
-        text_view.connect("destroy", self.watcher.unsubscribe_all)
+        builder = new_builder(
+            "note-editor",
+            binding=NotePropertyBinding(self.subject, self.event_manager),
+        )
 
         return builder.get_object("note-editor")
-
-    def _on_body_change(self, buffer):
-        with Transaction(self.event_manager, context="editing"):
-            self.subject.note = buffer.get_text(
-                buffer.get_start_iter(), buffer.get_end_iter(), False
-            )
 
 
 @PropertyPages.register(Base)

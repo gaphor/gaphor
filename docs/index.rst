@@ -84,6 +84,7 @@ Did you know Gaphor has excellent integration with :doc:`Sphinx <sphinx>` and :d
    :caption: Internals
    :hidden:
 
+   property_editor
    connect
    storage
    undo

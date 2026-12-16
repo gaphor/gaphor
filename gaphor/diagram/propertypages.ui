@@ -60,6 +60,8 @@
     <child>
       <object class="GtkEntry" id="name-entry">
         <property name="focusable">1</property>
+        <property name="text" bind-source="binding" bind-property="name"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -191,7 +193,8 @@
         <child>
           <object class="GtkSwitch" id="line-rectilinear">
             <property name="halign">end</property>
-            <signal name="notify::active" handler="rectilinear-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="orthogonal"
+              bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -206,12 +209,17 @@
             <property name="halign">start</property>
             <property name="hexpand">1</property>
             <property name="hexpand-set">1</property>
+            <property name="sensitive" bind-source="binding" bind-property="orthogonal"
+              bind-flags="sync-create"/>
           </object>
         </child>
         <child>
           <object class="GtkSwitch" id="flip-orientation">
             <property name="halign">end</property>
-            <signal name="notify::active" handler="orientation-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="horizontal"
+              bind-flags="bidirectional|sync-create"/>
+            <property name="sensitive" bind-source="binding" bind-property="orthogonal"
+              bind-flags="sync-create"/>
           </object>
         </child>
       </object>
@@ -238,6 +246,12 @@
           <object class="GtkTextView" id="note">
             <property name="wrap-mode">word</property>
             <property name="height-request">96</property>
+            <property name="buffer">
+              <object class="GtkTextBuffer">
+                <property name="text" bind-source="binding" bind-property="note"
+                          bind-flags="bidirectional|sync-create"/>
+              </object>
+            </property>
           </object>
         </property>
       </object>
