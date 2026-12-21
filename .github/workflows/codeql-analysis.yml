@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
     - name: Harden Runner
-      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
       with:
         egress-policy: block
         allowed-endpoints: >
@@ -64,8 +64,8 @@ jobs:
         python${python_version} -m pip install -r requirements.txt --no-deps
         python${python_version} -m pip install --no-deps .
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with:
         languages: actions,python
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
