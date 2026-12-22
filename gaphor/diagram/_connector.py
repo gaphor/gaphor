@@ -52,7 +52,7 @@ class PresentationConnector(ItemConnector):
 
         self.glue(sink)
         if not sink.port:
-            log.warning("No port found", item, sink.item)
+            log.warning("No port found for %s on %s", item, sink.item)
             return
 
         self.connect_handle(sink)
