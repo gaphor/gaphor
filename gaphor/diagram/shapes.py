@@ -194,6 +194,17 @@ def rectangle_shrink(rect: Rectangle | None, padding: Padding) -> Rectangle:
     )
 
 
+def stretched_size(sizes: Sequence[Number], available: Number) -> Number:
+    """The size shapes are stretched to, in order to fill the available space.
+
+    Shapes that are already larger keep their own size.
+    """
+    avg_size = available / len(sizes)
+    oversized = [s for s in sizes if s > avg_size]
+    d = len(sizes) - len(oversized)
+    return (available - sum(oversized)) / d if d > 0 else 0
+
+
 class Shape(Iterable, Protocol):
     def size(
         self, context: UpdateContext, bounding_box: Rectangle | None = None
@@ -291,10 +302,7 @@ class Box:
 
         if justify_content is JustifyContent.STRETCH and sizes:
             height = bounding_box.height
-            avg_height = height / len(sizes)
-            oversized = [h for _w, h in sizes if h > avg_height]
-            d = len(sizes) - len(oversized)
-            avg_height = (height - sum(oversized)) / d if d > 0 else 0
+            avg_height = stretched_size([h for _w, h in sizes], height)
         else:
             height = sum(h for _w, h in sizes)
             avg_height = 0
@@ -340,10 +348,7 @@ class Box:
 
         if justify_content is JustifyContent.STRETCH and sizes:
             width = bounding_box.width
-            avg_width = width / len(sizes)
-            oversized = [w for w, _h in sizes if w > avg_width]
-            d = len(sizes) - len(oversized)
-            avg_width = (width - sum(oversized)) / d if d > 0 else 0
+            avg_width = stretched_size([w for w, _h in sizes], width)
         else:
             width = sum(w for w, _h in sizes)
             avg_width = 0
