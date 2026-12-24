@@ -457,6 +457,7 @@ class Property(ConnectableElement, StructuralFeature):
     navigability: derived[bool | None]
     opposite: relation_one[Property]
     owningAssociation: relation_one[Association]
+    owningSignal: relation_one[Signal]
     redefinedProperty: relation_many[Property]
     structuredClassifier: relation_one[StructuredClassifier]
     subsettedProperty: relation_many[Property]
@@ -1005,6 +1006,10 @@ class SequenceDiagram(InteractionDiagram):
     diagramType: _attribute[str] = _attribute("diagramType", str, default="sd")
 
 
+class Signal(Classifier):
+    ownedAttribute: relation_many[Property]
+
+
 # 66: override Lifeline.parse: Callable[[Lifeline, str], None]
 # defined in umloverrides.py
 
@@ -1299,6 +1304,7 @@ Property.artifact = association("artifact", Artifact, upper=1, opposite="ownedAt
 
 Property.structuredClassifier = association("structuredClassifier", StructuredClassifier, upper=1, opposite="ownedAttribute")
 Property.association2 = association("association2", Association, upper=1, opposite="navigableOwnedEnd")
+Property.owningSignal = association("owningSignal", Signal, upper=1, opposite="ownedAttribute")
 Property.class_ = redefine(Property, "class_", Class, Property.structuredClassifier, opposite="ownedAttribute")
 Property.classifier.add(Property.interface_)  # type: ignore[attr-defined]
 NamedElement.namespace.add(Property.interface_)  # type: ignore[attr-defined]
@@ -1317,6 +1323,8 @@ Property.classifier.add(Property.artifact)  # type: ignore[attr-defined]
 NamedElement.namespace.add(Property.artifact)  # type: ignore[attr-defined]
 Property.classifier.add(Property.structuredClassifier)  # type: ignore[attr-defined]
 NamedElement.namespace.add(Property.structuredClassifier)  # type: ignore[attr-defined]
+NamedElement.namespace.add(Property.owningSignal)  # type: ignore[attr-defined]
+Property.classifier.add(Property.owningSignal)  # type: ignore[attr-defined]
 ExtensionEnd.type = redefine(ExtensionEnd, "type", Stereotype, Property.type)
 DataType.ownedOperation = association("ownedOperation", Operation, composite=True, opposite="datatype")
 DataType.ownedAttribute = association("ownedAttribute", Property, composite=True, opposite="datatype")
@@ -1648,3 +1656,6 @@ Element.ownedElement.add(ValueSpecificationAction.value)  # type: ignore[attr-de
 Comment.annotatedElement = association("annotatedElement", Element, opposite="comment")
 Diagram.element = association("element", Element, upper=1, opposite="ownedDiagram")
 Element.owner.add(Diagram.element)  # type: ignore[attr-defined]
+Signal.ownedAttribute = association("ownedAttribute", Property, composite=True, opposite="owningSignal")
+Classifier.attribute.add(Signal.ownedAttribute)  # type: ignore[attr-defined]
+Namespace.ownedMember.add(Signal.ownedAttribute)  # type: ignore[attr-defined]

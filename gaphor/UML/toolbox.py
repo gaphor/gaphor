@@ -68,6 +68,7 @@ uml_element_types = (
     ElementCreateInfo("interface", i18nize("Interface"), UML.Interface, (UML.Package,)),
     ElementCreateInfo("node", i18nize("Node"), UML.Node, (UML.Package,)),
     ElementCreateInfo("profile", i18nize("Profile"), UML.Profile, (UML.Package,)),
+    ElementCreateInfo("signal", i18nize("Signal"), UML.Signal, (UML.Package,)),
     ElementCreateInfo(
         "statemachine", i18nize("State Machine"), UML.StateMachine, (UML.Package,)
     ),

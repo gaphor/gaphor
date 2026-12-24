@@ -14,6 +14,7 @@ from gaphor.UML.classes import (
     DataTypeItem,
     EnumerationItem,
     InterfaceItem,
+    SignalItem,
 )
 
 
@@ -23,6 +24,7 @@ from gaphor.UML.classes import (
         (UML.Class, ClassItem),
         (UML.DataType, DataTypeItem),
         (UML.Enumeration, EnumerationItem),
+        (UML.Signal, SignalItem),
     ],
 )
 def test_class_with_attributes(diagram, element_factory, cls_type, item):

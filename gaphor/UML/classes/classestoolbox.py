@@ -173,5 +173,17 @@ classes = ToolSection(
             ),
             handle_index=SE,
         ),
+        ToolDef(
+            "toolbox-signal",
+            gettext("Signal"),
+            "gaphor-signal-symbolic",
+            None,
+            new_item_factory(
+                diagramitems.SignalItem,
+                UML.Signal,
+                config_func=namespace_config,
+            ),
+            handle_index=SE,
+        ),
     ),
 )

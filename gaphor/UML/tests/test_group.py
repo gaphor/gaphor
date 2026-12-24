@@ -112,6 +112,7 @@ def test_ungroup_class_and_activity(element_factory):
         (UML.Class, UML.Property),
         (UML.DataType, UML.Property),
         (UML.Interface, UML.Property),
+        (UML.Signal, UML.Property),
     ],
 )
 def test_group_classifier_and_feature(classifier_type, feature_type, element_factory):
@@ -123,6 +124,17 @@ def test_group_classifier_and_feature(classifier_type, feature_type, element_fac
     assert group(classifier2, feature)
 
     assert feature.owner is classifier2
+
+
+def test_ungroup_signal_and_property(element_factory):
+    signal = element_factory.create(UML.Signal)
+    attribute = element_factory.create(UML.Property)
+    group(signal, attribute)
+
+    assert ungroup(signal, attribute)
+
+    assert attribute.owner is None
+    assert not signal.ownedAttribute
 
 
 def test_should_not_group_association_end(element_factory):

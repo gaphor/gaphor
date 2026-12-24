@@ -7,6 +7,12 @@
 .. diagram:: 1. Data Types
    :model: uml
 
+2. Signals
+--------------------------------------------------
+
+.. diagram:: 2. Signals
+   :model: uml
+
 3. Interfaces
 --------------------------------------------------
 

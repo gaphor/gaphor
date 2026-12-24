@@ -182,6 +182,34 @@ def test_realization(factory):
     assert element
 
 
+def test_signal(factory):
+    """Testing Signal elements in the metamodel."""
+    element = factory.create(UML.Signal)
+    property1 = factory.create(UML.Property)
+    element.ownedAttribute = property1
+
+    assert property1 in element.attribute, (
+        f"Classifier.attribute does not contain ownedAttribute - {element.attribute}"
+    )
+    assert property1 in element.ownedMember, (
+        f"Namespace.ownedMember does not contain ownedAttribute - {element.ownedMember}"
+    )
+    assert property1.owningSignal is element
+    assert property1.classifier is element
+    assert property1.namespace is element
+    assert property1.owner is element
+
+
+def test_signal_owned_attribute_is_composite(factory):
+    element = factory.create(UML.Signal)
+    property1 = factory.create(UML.Property)
+    element.ownedAttribute = property1
+
+    element.unlink()
+
+    assert property1 not in factory
+
+
 def test_ids(factory):
     c = factory.create(UML.Class)
     assert c.id
@@ -253,6 +281,21 @@ def test_property_navigability(factory):
     UML.recipes.set_navigability(a, a.memberEnd[0], False)
     assert a.memberEnd[0].navigability is False
     assert a.memberEnd[1].navigability is None
+
+
+def test_property_navigability_with_signal(factory):
+    c = factory.create(UML.Class)
+    s = factory.create(UML.Signal)
+    a = UML.recipes.create_association(c, s)
+    class_end, signal_end = a.memberEnd
+
+    UML.recipes.set_navigability(a, class_end, True)
+    UML.recipes.set_navigability(a, signal_end, True)
+
+    assert class_end in s.ownedAttribute
+    assert class_end.navigability is True
+    assert signal_end in c.ownedAttribute
+    assert signal_end.navigability is True
 
 
 def test_property_navigability_with_extension_end(factory):
