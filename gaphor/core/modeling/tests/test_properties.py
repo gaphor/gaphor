@@ -610,6 +610,31 @@ def test_int_and_boolean_attributes(input, expected):
     "input,expected",
     [
         [None, None],
+        [False, False],
+        [True, True],
+        ["False", False],
+        ["True", True],
+        ["false", False],
+        ["true", True],
+        ["0", False],
+        ["1", True],
+    ],
+)
+@pytest.mark.parametrize("default", [None, False, True])
+def test_boolean_attributes(input, expected, default):
+    class A(Base):
+        a = attribute("a", bool, default)
+
+    a = A()
+    a.a = input
+
+    assert a.a is expected
+
+
+@pytest.mark.parametrize(
+    "input,expected",
+    [
+        [None, None],
         [0, 0],
         [1, 1],
         [2, 2],

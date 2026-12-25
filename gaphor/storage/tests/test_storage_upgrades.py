@@ -336,17 +336,17 @@ def test_update_value_to_value_specification(
 
 
 @pytest.mark.parametrize(
-    "element_type",
+    "element_type,expected_value",
     [
-        "LiteralString",
-        "LiteralInteger",
-        "LiteralBoolean",
-        "LiteralUnlimitedNatural",
-        "LiteralSpecification",
+        ["LiteralString", "1"],
+        ["LiteralInteger", "1"],
+        ["LiteralBoolean", "True"],
+        ["LiteralUnlimitedNatural", "1"],
+        ["LiteralSpecification", "1"],
     ],
 )
 def test_do_not_update_value_for_literal_specification(
-    element_type, element_factory, modeling_language
+    element_type, expected_value, element_factory, modeling_language
 ):
     e = element(id="1", type=element_type)
     e.values["value"] = "1"
@@ -356,7 +356,7 @@ def test_do_not_update_value_for_literal_specification(
     p = element_factory.lookup("1")
 
     assert type(p).__name__ == element_type
-    assert str(p.value) == "1"
+    assert str(p.value) == expected_value
 
 
 def test_update_parameter_default_direction(element_factory, modeling_language):
