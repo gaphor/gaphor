@@ -261,6 +261,9 @@ class attribute[T](modelproperty):
                 else int(value)
             )
 
+        elif self.type is bool and isinstance(value, str):
+            value = value in ("True", "true", "1")
+
         if value == self.get(obj):
             return
 

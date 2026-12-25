@@ -7,6 +7,7 @@ import pytest
 
 import gaphor.storage as storage
 from gaphor import UML
+from gaphor.core.format import format, parse
 from gaphor.core.modeling import Diagram, StyleSheet
 from gaphor.diagram.tests.fixtures import connect
 from gaphor.storage.load import version_lower_than
@@ -326,6 +327,17 @@ def test_save_and_load_with_invalid_reference(element_factory, saver, loader):
 
     assert not hasattr(package, "foobar")
     assert not package.name
+
+
+@pytest.mark.parametrize("value", ["true", "false"])
+def test_save_and_load_boolean_default_value(value, element_factory, saver, loader):
+    attribute = element_factory.create(UML.Property)
+    parse(attribute, f"flag: Boolean = {value}")
+
+    loader(saver())
+
+    loaded_attribute = next(element_factory.select(UML.Property))
+    assert format(loaded_attribute) == f"+ flag: Boolean = {value}"
 
 
 def test_save_and_load_with_enumeration(element_factory, saver, loader):
