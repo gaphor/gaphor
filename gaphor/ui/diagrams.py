@@ -280,7 +280,8 @@ class Diagrams(UIComponent, ActionProvider):
 
         with Transaction(self.event_manager):
             for item in selection:
-                item.matrix.translate(dx, dy)
+                dx_item, dy_item = item.matrix_i2c.inverse().transform_distance(dx, dy)
+                item.matrix.translate(dx_item, dy_item)
 
     @event_handler(ElementFocused)
     def _on_element_focused(self, event: ElementFocused):
