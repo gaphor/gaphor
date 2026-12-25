@@ -7,7 +7,7 @@ from gaphor import UML
 from gaphor.application import Application
 from gaphor.core import Transaction, event_handler
 from gaphor.core.modeling import AssociationUpdated, Diagram
-from gaphor.diagram.copypaste import copy_full, paste_full
+from gaphor.diagram.copypaste import copy_full, duplicate_diagram, paste_full
 from gaphor.diagram.tests.fixtures import connect
 from gaphor.UML.classes import (
     AssociationItem,
@@ -426,3 +426,30 @@ def test_undo_paste_full(create, diagram, event_manager, undo_manager):
         paste_full(copy_buffer, diagram)
 
     undo_manager.undo_transaction()
+
+
+def test_undo_and_redo_duplicate_diagram(event_manager, element_factory, undo_manager):
+    diagram, ci1, ci2, a = set_up_class_and_association(event_manager, element_factory)
+    model_elements = element_factory.lselect()
+
+    with Transaction(event_manager):
+        duplicate_diagram(diagram)
+
+    undo_manager.undo_transaction()
+
+    assert element_factory.lselect() == model_elements
+    assert list(diagram.ownedPresentation) == [ci1, ci2, a]
+    assert [len(i.subject.presentation) for i in (ci1, ci2, a)] == [1, 1, 1]
+
+    undo_manager.redo_transaction()
+
+    new_diagram = next(d for d in element_factory.select(Diagram) if d is not diagram)
+
+    assert [(type(i), i.subject) for i in new_diagram.ownedPresentation] == [
+        (type(i), i.subject) for i in diagram.ownedPresentation
+    ]
+    assert set(element_factory.lselect()) == {
+        *model_elements,
+        new_diagram,
+        *new_diagram.ownedPresentation,
+    }
