@@ -86,7 +86,11 @@ class StateItem(ElementPresentation[UML.State], Named):
 
     def update(self, context):
         super().update(context)
-        self._region_heights = [h for _w, h in self._shape.children[-1].child.sizes]  # type: ignore[union-attr]
+        self._region_heights = (
+            [h for _w, h in self._shape.children[-1].child.sizes]  # type: ignore[union-attr]
+            if self.show_regions
+            else []
+        )
 
     def region_at_point(self, pos: Pos) -> UML.Region | UML.State | None:
         _x, y = pos
