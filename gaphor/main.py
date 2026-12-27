@@ -176,6 +176,16 @@ def logging_config(level=logging.INFO):
     else:
         logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, force=True)
 
+    logging.captureWarnings(True)
+
+    # Only configure GLib logging. Available since PyGObject 3.59.1.
+    try:
+        import gi.logging
+    except ImportError:
+        pass
+    else:
+        gi.logging.configure()
+
 
 def i18n_config():
     import gaphor.i18n
