@@ -17,6 +17,7 @@ from gaphor.ui.modelbrowser import (
     list_item_drop_drop,
 )
 from gaphor.UML import recipes
+from gaphor.UML.classes import ClassItem
 from gaphor.UML.treemodel import TreeModel as UMLTreeModel
 
 
@@ -238,6 +239,27 @@ def test_create_diagram(model_browser, element_factory):
     diagram = next(element_factory.select(Diagram))
 
     assert diagram.diagramType == "cls"
+
+
+def test_duplicate_diagram(model_browser, element_factory):
+    package = element_factory.create(UML.Package)
+    diagram = element_factory.create(UML.ClassDiagram)
+    diagram.name = "Overview"
+    diagram.element = package
+    class_ = element_factory.create(UML.Class)
+    diagram.create(ClassItem, subject=class_)
+    model_browser.select_element(diagram)
+
+    model_browser.tree_view_duplicate_diagram()
+
+    new_diagram = next(d for d in element_factory.select(Diagram) if d is not diagram)
+    (new_item,) = new_diagram.ownedPresentation
+
+    assert new_diagram.name == "Overview"
+    assert new_diagram.element is package
+    assert new_item.subject is class_
+    assert element_factory.lselect(UML.Class) == [class_]
+    assert model_browser.get_selected_element() is new_diagram
 
 
 def test_delete_element(model_browser, element_factory):
