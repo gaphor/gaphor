@@ -209,6 +209,8 @@ class InterfaceItem(Classified, ElementPresentation):
     def load(self, name, value):
         if name == "folded":
             self._folded = Folded(literal_eval(value))
+            # Replace the class shape, or it determines the size on the next update.
+            self.update_shapes()
         else:
             super().load(name, value)
 

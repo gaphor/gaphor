@@ -16,6 +16,7 @@ from gaphor.UML.classes import (
     InterfaceItem,
     SignalItem,
 )
+from gaphor.UML.classes.interface import Folded
 
 
 @pytest.mark.parametrize(
@@ -220,3 +221,17 @@ def test_copy_property_default_value(diagram, element_factory):
 
     assert new_prop.defaultValue
     assert new_prop.defaultValue.value == "foo"
+
+
+def test_folded_interface_keeps_its_size(diagram, element_factory):
+    interface = element_factory.create(UML.Interface)
+    interface.name = "Interface"
+    item = diagram.create(InterfaceItem, subject=interface)
+    item.folded = Folded.PROVIDED
+    diagram.update({item})
+
+    (new_item,) = copy_and_paste_link({item}, diagram, element_factory)
+    diagram.update({new_item})
+
+    assert new_item.folded == Folded.PROVIDED
+    assert (new_item.width, new_item.height) == (item.width, item.height)
