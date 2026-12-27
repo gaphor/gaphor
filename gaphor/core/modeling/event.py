@@ -20,7 +20,7 @@ class RevertibleEvent:
         which may be a different element than the one that caused the
         event.
         """
-        raise NotImplementedError("Method {self}.revert() has not been implemented")
+        raise NotImplementedError(f"Method {self}.revert() has not been implemented")
 
 
 class ElementUpdated:
