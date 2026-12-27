@@ -150,7 +150,7 @@ def run(argv: list[str], *, launch_service="greeter", recover=False) -> int:  # 
     gtk_app.connect("activate", app_activate)
     gtk_app.connect("open", app_open)
 
-    with gi.events.GLibEventLoopPolicy():
+    with gi.events.GLibEventLoop():
         gtk_app.run(argv)
 
     return int(gtk_app.exit_code)
