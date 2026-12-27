@@ -20,3 +20,13 @@ def _create_region_compartment(region, index):
             draw=draw_top_separator,
         ),
     )
+
+
+def region_at_height(item, region_heights, y):
+    """Find the region at height `y`."""
+    region_offset = item.height - sum(region_heights)
+    for region, h in zip(item.subject.region, region_heights, strict=False):
+        region_offset += h
+        if y < region_offset:
+            return region
+    return None
