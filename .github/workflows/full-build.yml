@@ -192,7 +192,7 @@ jobs:
     strategy:
       matrix:
         target:
-          - runner: macos-15
+          - runner: macos-26
             arch: arm
     name: 🍏 macOS
     needs: lint
@@ -272,7 +272,7 @@ jobs:
     strategy:
       matrix:
         target:
-          - runner: macos-15
+          - runner: macos-26
             artifact: ${{ needs.macos.outputs.artifact-arm }}
     runs-on: ${{ matrix.target.runner }}
     timeout-minutes: 10
