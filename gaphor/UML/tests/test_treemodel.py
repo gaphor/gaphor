@@ -2,6 +2,7 @@ import pytest
 
 from gaphor import UML
 from gaphor.i18n import gettext
+from gaphor.UML.classes import ClassItem
 from gaphor.UML.treemodel import (
     Branch,
     RelationshipItem,
@@ -289,3 +290,16 @@ def test_rename_type_updates_typed_element_when_type_is_not_visible(
 
     assert tree_model.tree_item_for_element(car) is None
     assert car_end_item.readonly_text == ": SUV"
+
+
+def test_tree_model_ignores_presentations_on_diagram_with_nested_diagram(
+    tree_model, element_factory
+):
+    diagram = element_factory.create(UML.Diagram)
+    nested_diagram = element_factory.create(UML.Diagram)
+    nested_diagram.element = diagram
+    child_model = tree_model.child_model(tree_model.tree_item_for_element(diagram))
+
+    diagram.create(ClassItem, subject=element_factory.create(UML.Class))
+
+    assert [item.element for item in child_model] == [nested_diagram]
