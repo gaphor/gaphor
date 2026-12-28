@@ -235,3 +235,4 @@ def test_folded_interface_keeps_its_size(diagram, element_factory):
 
     assert new_item.folded == Folded.PROVIDED
     assert (new_item.width, new_item.height) == (item.width, item.height)
+    assert not any(handle.movable for handle in new_item.handles())
