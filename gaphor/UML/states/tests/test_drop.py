@@ -40,3 +40,13 @@ def test_drop_from_first_region_on_second_region(parent_state, create):
     drop_region(state, parent_state, 10, parent_state.height - 10)
 
     assert state.subject.container is parent_state.subject.region[1]
+
+
+def test_drop_on_top_of_second_region_after_resize(parent_state, create, diagram):
+    state: StateItem = create(StateItem, UML.State)
+    parent_state.height = 600
+    diagram.update()
+
+    drop_region(state, parent_state, 10, parent_state.height * 0.6)
+
+    assert state.subject.container is parent_state.subject.region[1]

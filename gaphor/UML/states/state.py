@@ -10,7 +10,7 @@ from gaphor.diagram.presentation import ElementPresentation, Named, text_name
 from gaphor.diagram.shapes import Box, CssNode, Text, draw_top_separator, stroke
 from gaphor.diagram.support import represents
 from gaphor.UML.compartments import text_stereotypes
-from gaphor.UML.states.region import region_compartment
+from gaphor.UML.states.region import region_at_height, region_compartment
 
 
 @represents(UML.State)
@@ -86,16 +86,15 @@ class StateItem(ElementPresentation[UML.State], Named):
 
     def update(self, context):
         super().update(context)
-        self._region_heights = [h for _w, h in self._shape.children[-1].child.sizes]  # type: ignore[union-attr]
+        self._region_heights = (
+            [h for _w, h in self._shape.children[-1].child.sizes]  # type: ignore[union-attr]
+            if self.show_regions
+            else []
+        )
 
     def region_at_point(self, pos: Pos) -> UML.Region | UML.State | None:
-        region_offset = self.height - sum(self._region_heights)
         _x, y = pos
-        for region, h in zip(self.subject.region, self._region_heights, strict=False):
-            region_offset += h
-            if y < region_offset:
-                return region
-        return self.subject
+        return region_at_height(self, self._region_heights, y) or self.subject
 
 
 def draw_state(box, context, bounding_box):
