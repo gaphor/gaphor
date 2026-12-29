@@ -293,6 +293,36 @@ extend-select = ["I"]
 [tool.ruff.lint.mccabe]
 max-complexity = 18
 
+[tool.conda.workspace]
+channels = ["conda-forge", "conda-pypi"]
+platforms = [
+    "linux-64",
+    { name = "osx-arm64", platform = "osx-arm64", osx = "11.3" },
+    "win-64",
+]
+
+[tool.conda.dependencies]
+gtk4 = "*"
+libadwaita = "*"
+gtksourceview = "*"
+adwaita-icon-theme = "*"
+
+[tool.conda.environments]
+default = ["self", "dev", "lint"]
+docs = ["self", "docs"]
+packaging = ["self", "packaging"]
+
+[tool.conda.feature.self.tasks]
+# Replace the released package with the local editable install.
+_install-self = { cmd = "conda pypi install -e . -q -y" }
+
+[tool.conda.feature.self.dependencies]
+poetry-core = ">=2.0.0,<3.0.0"
+
+[tool.conda.tasks]
+dev = { cmd = "gaphor", depends-on = ["_install-self"] }
+test = { cmd = "pytest", depends-on = ["_install-self"] }
+
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
