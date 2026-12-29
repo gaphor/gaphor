@@ -4,21 +4,26 @@ exclude-labels:
   - 'skip-changelog'
 categories:
   - title: '🚀 Features'
-    labels:
-      - 'feature'
-      - 'enhancement'
+    when:
+      labels:
+        - 'feature'
+        - 'enhancement'
   - title: '🐛 Bug Fixes'
-    labels:
-      - 'fix'
-      - 'bugfix'
-      - 'bug'
+    when:
+      labels:
+        - 'fix'
+        - 'bugfix'
+        - 'bug'
   - title: '🧰 Maintenance'
-    label: 'chore'
+    when:
+      label: 'chore'
   - title: '📝 Documentation'
-    label: 'documentation'
+    when:
+      label: 'documentation'
   - title: '🌍 Translation'
-    label: 'translation'
-change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+    when:
+      label: 'translation'
+change-template: '- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)'
 template: |
   ## Changes
 
