@@ -39,7 +39,7 @@ conda install -n base conda-forge::conda-workspaces --override-frozen
 
    The task:
    - Creates a conda environment in `.conda/envs/default` or reuses an existing one
-   - Installs dependencies from `conda.lock`, including GTK4, libadwaita, gtksourceview, and Python packages
+   - Installs dependencies from `conda.lock`, including GTK4, libadwaita, gtksourceview, Python packages, and the `dev` dependency group
    - Runs `conda pypi install -e .` to install Gaphor in editable mode
    - Launches Gaphor
 
@@ -53,9 +53,9 @@ The workspace is defined in `pyproject.toml` under `[tool.conda]`:
 |---------|---------|
 | `[tool.conda.workspace]` | Channels (`conda-forge`, `conda-pypi`) and target platforms (`linux-64`, `osx-arm64`, `win-64`) |
 | `[tool.conda.dependencies]` | Conda-only dependencies: GTK4, libadwaita, gtksourceview, and the icon theme |
-| `[tool.conda.environments]` | Default environment includes the `self` feature |
+| `[tool.conda.environments]` | Default environment includes the `self` and `dev` features |
 | `[tool.conda.feature.self]` | Editable install of the local Gaphor package |
-| `[tool.conda.tasks]` | `dev` task runs `gaphor` after `_install-self` |
+| `[tool.conda.tasks]` | `dev` launches Gaphor and `test` runs pytest after `_install-self` |
 
 Python package dependencies and the Python version range come from
 `[project].dependencies` and `[project].requires-python`. The conda
@@ -66,6 +66,7 @@ dependencies table only lists native libraries that are not Python packages.
 | Task | Command | Description |
 |------|---------|-------------|
 | `dev` | `conda task run dev` | Install Gaphor in editable mode and launch the application |
+| `test` | `conda task run test` | Install Gaphor in editable mode and run the test suite |
 
 You can list all tasks with:
 ```bash

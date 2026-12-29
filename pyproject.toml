@@ -308,7 +308,9 @@ gtksourceview = "*"
 adwaita-icon-theme = "*"
 
 [tool.conda.environments]
-default = ["self"]
+default = ["self", "dev", "lint"]
+docs = ["self", "docs"]
+packaging = ["self", "packaging"]
 
 [tool.conda.feature.self.tasks]
 # Replace the released package with the local editable install.
@@ -319,6 +321,7 @@ poetry-core = ">=2.0.0,<3.0.0"
 
 [tool.conda.tasks]
 dev = { cmd = "gaphor", depends-on = ["_install-self"] }
+test = { cmd = "pytest", depends-on = ["_install-self"] }
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
