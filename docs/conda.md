@@ -51,11 +51,15 @@ The workspace is defined in `pyproject.toml` under `[tool.conda]`:
 
 | Section | Purpose |
 |---------|---------|
-| `[tool.conda.workspace]` | Channels (`conda-forge`) and target platforms (`linux-64`, `osx-arm64`, `win-64`) |
-| `[tool.conda.dependencies]` | Conda dependencies including GTK4, libadwaita, Python packages |
+| `[tool.conda.workspace]` | Channels (`conda-forge`, `conda-pypi`) and target platforms (`linux-64`, `osx-arm64`, `win-64`) |
+| `[tool.conda.dependencies]` | Conda-only dependencies: GTK4, libadwaita, gtksourceview, and the icon theme |
 | `[tool.conda.environments]` | Default environment includes the `self` feature |
 | `[tool.conda.feature.self]` | Editable install of the local Gaphor package |
 | `[tool.conda.tasks]` | `dev` task runs `gaphor` after `_install-self` |
+
+Python package dependencies and the Python version range come from
+`[project].dependencies` and `[project].requires-python`. The conda
+dependencies table only lists native libraries that are not Python packages.
 
 ## Available tasks
 

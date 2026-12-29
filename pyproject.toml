@@ -294,27 +294,18 @@ extend-select = ["I"]
 max-complexity = 18
 
 [tool.conda.workspace]
-channels = ["conda-forge"]
-platforms = ["linux-64", "osx-arm64", "win-64"]
+channels = ["conda-forge", "conda-pypi"]
+platforms = [
+    "linux-64",
+    { name = "osx-arm64", platform = "osx-arm64", osx = "11.3" },
+    "win-64",
+]
 
 [tool.conda.dependencies]
-python = ">=3.13,<3.16"
-pycairo = ">=1.29.2"
-pygobject = ">=3.58.1"
 gtk4 = "*"
 libadwaita = "*"
 gtksourceview = "*"
 adwaita-icon-theme = "*"
-gaphas = ">=5.1"
-better-exceptions = ">=0.3.3"
-tinycss2 = ">=1.0.2"
-babel = ">=2.10.3"
-jedi = ">=0.18.1,<0.20.0"
-pydot = ">=1.4.2"
-pillow = ">=13.0.0"
-defusedxml = ">=0.7.1"
-dulwich = ">=1.2.21"
-python-generic = ">=1.1.8"
 
 [tool.conda.environments]
 default = ["self"]
