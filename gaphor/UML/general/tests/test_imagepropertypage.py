@@ -6,7 +6,7 @@ import pytest
 from gaphor.diagram.tests.fixtures import find
 from gaphor.UML.general.generaltoolbox import general_tools
 from gaphor.UML.general.image import ImageItem
-from gaphor.UML.general.imagepropertypage import ImagePropertyPage
+from gaphor.UML.general.imagepropertypage import ImagePropertyPage, sanitize_image_name
 
 
 @pytest.mark.asyncio
@@ -103,34 +103,22 @@ async def test_picture_property_select_keep_name(monkeypatch, diagram, event_man
     assert picture.subject.name == "old_name"
 
 
-def test_picture_property_select_replace_name_chars(diagram, event_manager):
-    # Init objects
-    property_page = ImagePropertyPage(None, event_manager)
-
-    # Test code
+def test_picture_property_select_replace_name_chars():
     temp_image = Path("gaphor/UML/general/tests/test.+gaphor$48-48.png")
-    image_name = property_page.sanitize_image_name(temp_image)
+    image_name = sanitize_image_name(temp_image)
 
     assert image_name == "test__gaphor_48-48"
 
 
-def test_picture_property_select_empty_name(diagram, event_manager):
-    # Init objects
-    property_page = ImagePropertyPage(None, event_manager)
-
-    # Test code
+def test_picture_property_select_empty_name():
     temp_image = Path("gaphor/UML/general/tests/.png")
-    image_name = property_page.sanitize_image_name(temp_image)
+    image_name = sanitize_image_name(temp_image)
 
     assert image_name == "_png"
 
 
-def test_picture_property_select_empty_extension(diagram, event_manager):
-    # Init objects
-    property_page = ImagePropertyPage(None, event_manager)
-
-    # Test code
+def test_picture_property_select_empty_extension():
     temp_image = Path("gaphor/UML/general/tests/test_png")
-    image_name = property_page.sanitize_image_name(temp_image)
+    image_name = sanitize_image_name(temp_image)
 
     assert image_name == "test_png"
