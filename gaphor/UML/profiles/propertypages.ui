@@ -84,7 +84,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="show-stereotypes">
-            <signal name="notify::active" handler="show-stereotypes-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="show-stereotypes"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
