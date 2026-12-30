@@ -144,6 +144,16 @@ def unsubscribe_all_on_destroy(widget, watcher):
     return widget
 
 
+class TypeLabelPropertyBinding(GObject.Object):
+    def __init__(self, subject):
+        super().__init__()
+        self.subject = subject
+
+    @GObject.Property(type=str)
+    def name(self) -> str:
+        return gettext(self.subject.__class__.__name__)
+
+
 @PropertyPages.register(Base)
 class TypeLabelPropertyPage(PropertyPageBase):
     order = 0
@@ -158,10 +168,8 @@ class TypeLabelPropertyPage(PropertyPageBase):
 
         builder = new_builder(
             "type-label-editor",
+            binding=TypeLabelPropertyBinding(self.subject),
         )
-
-        type = builder.get_object("type-label")
-        type.set_text(gettext(self.subject.__class__.__name__))
 
         return builder.get_object("type-label-editor")
 
@@ -311,26 +319,17 @@ class NotePropertyPage(PropertyPageBase):
         return builder.get_object("note-editor")
 
 
-@PropertyPages.register(Base)
-class InternalsPropertyPage(PropertyPageBase):
-    """Show internals.
-
-    This info may come in handy if you want to code.
-    """
-
-    order = 500
-
+class InternalsPropertyBinding(GObject.Object):
     def __init__(self, subject):
+        super().__init__()
         self.subject = subject
 
-    def construct(self):
+    @GObject.Property(type=str)
+    def text(self) -> str:
         subject = self.subject
 
         if not subject:
-            return
-
-        builder = new_builder("internals-editor")
-        internals = builder.get_object("internals")
+            return gettext("No focused item.")
 
         if isinstance(subject, Presentation):
             presentation_text = html.escape(
@@ -360,10 +359,29 @@ class InternalsPropertyPage(PropertyPageBase):
             else ""
         )
 
-        if presentation_text and element_text:
-            internals.set_label(presentation_text + "\n\n" + element_text)
-        else:
-            internals.set_label(presentation_text or element_text)
+        return (
+            (presentation_text + "\n\n" + element_text)
+            if presentation_text and element_text
+            else (presentation_text or element_text)
+        )
+
+
+@PropertyPages.register(Base)
+class InternalsPropertyPage(PropertyPageBase):
+    """Show internals.
+
+    This info may come in handy if you want to code.
+    """
+
+    order = 500
+
+    def __init__(self, subject):
+        self.subject = subject
+
+    def construct(self):
+        builder = new_builder(
+            "internals-editor", binding=InternalsPropertyBinding(self.subject)
+        )
 
         return builder.get_object("internals-editor")
 
