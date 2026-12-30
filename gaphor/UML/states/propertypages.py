@@ -252,7 +252,7 @@ class RegionPropertyBinding(GObject.Object):
 
     @GObject.Property(type=bool, default=True)
     def show_regions(self) -> bool:
-        return len(self.item.subject.region)
+        return self.item.show_regions
 
     @show_regions.setter  # type: ignore[no-redef]
     def show_regions(self, show_regions: bool):
