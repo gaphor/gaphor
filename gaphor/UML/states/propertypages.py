@@ -6,22 +6,84 @@ gaphor.adapter package.
 
 from __future__ import annotations
 
-from gi.repository import Gio
+from gi.repository import Gio, GObject
 
 from gaphor import UML
 from gaphor.diagram.propertypages import (
     LabelValue,
     PropertyPageBase,
     PropertyPages,
-    handler_blocking,
     new_resource_builder,
-    unsubscribe_all_on_destroy,
 )
 from gaphor.transaction import Transaction
 from gaphor.UML.states.state import StateItem
 from gaphor.UML.states.statemachine import StateMachineItem
 
 new_builder = new_resource_builder("gaphor.UML.states")
+
+
+class TransitionPropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("trigger[Behavior].name", lambda *_: self.notify("trigger"))
+        self.watcher.watch(
+            "guard[Constraint].specification[LiteralString].value",
+            lambda *_: self.notify("guard"),
+        )
+        self.watcher.watch("action", lambda *_: self.notify("action"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def trigger(self) -> str:
+        if self.subject.trigger:
+            return self.subject.trigger.name or ""
+
+        return ""
+
+    @trigger.setter  # type: ignore[no-redef]
+    def trigger(self, trigger: str):
+        with Transaction(self.event_manager, context="editing"):
+            if not self.subject.trigger:
+                self.subject.trigger = self.subject.model.create(UML.Behavior)
+            self.subject.trigger.name = trigger
+
+    @GObject.Property(type=str)
+    def guard(self) -> str:
+        if self.subject.guard and isinstance(
+            self.subject.guard.specification, UML.LiteralSpecification
+        ):
+            return str(self.subject.guard.specification.value) or ""
+
+        return ""
+
+    @guard.setter  # type: ignore[no-redef]
+    def guard(self, guard: str):
+        with Transaction(self.event_manager, context="editing"):
+            if not self.subject.guard:
+                self.subject.guard = self.subject.model.create(UML.Constraint)
+            specification = self.subject.model.create(UML.LiteralString)
+            specification.value = guard
+            specification.owningConstraint = self.subject.guard
+            self.subject.guard.specification = specification
+
+    @GObject.Property(type=str)
+    def action(self) -> str:
+        if self.subject.action:
+            return self.subject.action.name or ""
+
+        return ""
+
+    @action.setter  # type: ignore[no-redef]
+    def action(self, action: str):
+        with Transaction(self.event_manager, context="editing"):
+            if not self.subject.action:
+                self.subject.action = self.subject.model.create(UML.Behavior)
+            self.subject.action.name = action
 
 
 @PropertyPages.register(UML.Transition)
@@ -35,84 +97,17 @@ class TransitionPropertyPage(PropertyPageBase):
     def __init__(self, subject, event_manager):
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject.watcher()
 
     def construct(self):
-        subject = self.subject
-        if not subject:
+        if not self.subject:
             return
 
-        builder = new_builder("transition-editor")
-
-        guard = builder.get_object("guard")
-        if subject.guard and isinstance(
-            subject.guard.specification, UML.LiteralSpecification
-        ):
-            guard.set_text(str(subject.guard.specification.value or ""))
-
-        @handler_blocking(guard, "changed", self._on_guard_change)
-        def guard_handler(event):
-            if (
-                event.element is subject.guard
-                and event.new_value
-                and guard.get_text() != event.new_value.value
-            ):
-                guard.set_text(str(event.new_value.value or ""))
-
-        self.watcher.watch("guard[Constraint].specification", guard_handler)
-
-        trigger = builder.get_object("trigger")
-        if subject.trigger:
-            trigger.set_text(subject.trigger.name or "")
-
-        @handler_blocking(trigger, "changed", self._on_trigger_change)
-        def trigger_handler(event):
-            if (
-                event.element is subject.trigger
-                and trigger.get_text() != event.new_value
-            ):
-                trigger.set_text(event.new_value or "")
-
-        self.watcher.watch("trigger[Behavior].name", trigger_handler)
-
-        action = builder.get_object("action")
-        if subject.action:
-            action.set_text(subject.action.name or "")
-
-        @handler_blocking(action, "changed", self._on_action_change)
-        def action_handler(event):
-            if event.element is subject.action and action.get_text() != event.new_value:
-                action.set_text(event.new_value or "")
-
-        self.watcher.watch("action[Behavior].name", action_handler)
-
-        return unsubscribe_all_on_destroy(
-            builder.get_object("transition-editor"), self.watcher
+        builder = new_builder(
+            "transition-editor",
+            binding=TransitionPropertyBinding(self.subject, self.event_manager),
         )
 
-    def _on_guard_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            if not self.subject.guard:
-                self.subject.guard = self.subject.model.create(UML.Constraint)
-            specification = self.subject.model.create(UML.LiteralString)
-            specification.value = value
-            specification.owningConstraint = self.subject.guard
-            self.subject.guard.specification = specification
-
-    def _on_trigger_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            if not self.subject.trigger:
-                self.subject.trigger = self.subject.model.create(UML.Behavior)
-            self.subject.trigger.name = value
-
-    def _on_action_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            if not self.subject.action:
-                self.subject.action = self.subject.model.create(UML.Behavior)
-            self.subject.action.name = value
+        return builder.get_object("transition-editor")
 
 
 @PropertyPages.register(UML.State)

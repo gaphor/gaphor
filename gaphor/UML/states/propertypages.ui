@@ -82,7 +82,10 @@
       </object>
     </child>
     <child>
-      <object class="GtkEntry" id="trigger"/>
+      <object class="GtkEntry" id="trigger">
+        <property name="text" bind-source="binding" bind-property="trigger"
+                  bind-flags="bidirectional|sync-create"/>
+      </object>
     </child>
 
     <child>
@@ -95,7 +98,10 @@
       </object>
     </child>
     <child>
-      <object class="GtkEntry" id="guard"/>
+      <object class="GtkEntry" id="guard">
+        <property name="text" bind-source="binding" bind-property="guard"
+                  bind-flags="bidirectional|sync-create"/>
+      </object>
     </child>
 
     <child>
@@ -108,7 +114,10 @@
       </object>
     </child>
     <child>
-      <object class="GtkEntry" id="action"/>
+      <object class="GtkEntry" id="action">
+        <property name="text" bind-source="binding" bind-property="action"
+                  bind-flags="bidirectional|sync-create"/>
+      </object>
     </child>
 
     <style>
