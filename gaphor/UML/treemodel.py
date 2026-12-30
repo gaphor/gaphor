@@ -19,6 +19,7 @@ from gaphor.core.modeling import (
     ElementUpdated,
     ModelFlushed,
     ModelReady,
+    Presentation,
 )
 from gaphor.diagram.group import Root, RootType, owner, owns
 from gaphor.diagram.iconname import icon_name
@@ -261,6 +262,10 @@ class TreeModel:
         return None
 
     def add_element(self, element: Base) -> None:
+        # Presentations are owned by their diagram, but only model elements are shown
+        if isinstance(element, Presentation):
+            return
+
         if (not owner(element)) or self.tree_item_for_element(element):
             return
 
