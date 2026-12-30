@@ -208,7 +208,8 @@ class InterfaceItem(Classified, ElementPresentation):
 
     def load(self, name, value):
         if name == "folded":
-            self._folded = Folded(literal_eval(value))
+            # The setter also locks the handles and sets the shape and size.
+            self.folded = Folded(literal_eval(value))
         else:
             super().load(name, value)
 
