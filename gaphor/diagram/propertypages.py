@@ -9,7 +9,8 @@ from __future__ import annotations
 import abc
 import html
 import textwrap
-from collections.abc import Iterator
+import typing
+from collections.abc import Callable, Iterator
 
 import gaphas.item
 from gaphas.segment import Segment
@@ -37,7 +38,18 @@ class LabelValue(GObject.Object):
         return self._value
 
 
-def new_resource_builder(package, property_pages="propertypages"):
+class _NewBuilder(typing.Protocol):
+    def __call__(  # type: ignore[explicit-any]
+        self,
+        *object_ids: str,
+        signals: dict[str, tuple[Callable] | tuple[Callable, typing.Any]] | None = None,
+        binding: GObject.Object | dict[str, GObject.Object] | None = None,
+    ) -> Gtk.Builder: ...
+
+
+def new_resource_builder(
+    package: str, property_pages: str = "propertypages"
+) -> _NewBuilder:
     def new_builder(*object_ids, signals=None, binding=None):
         builder = Gtk.Builder(signals)
 
