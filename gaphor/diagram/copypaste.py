@@ -194,11 +194,54 @@ def copy_presentation(item: Presentation) -> PresentationCopy:
     )
 
 
+@singledispatch
+def copied_with_parent(_item: Presentation) -> bool:
+    """Determine if an item is copied with its parent, and not on its own.
+
+    This is the case for an item that is not created by the user, but by its
+    parent item: an activity item creates an item for every parameter of
+    the activity. When pasted, the item the new parent created is used,
+    so the item is not created a second time.
+    """
+    return False
+
+
+class ChildPresentationCopy(NamedTuple):
+    presentation_copy: PresentationCopy
+
+
 @copy.register
 def _copy_presentation(item: Presentation) -> Iterator[tuple[Id, object]]:
+    if copied_with_parent(item):
+        return
+
     yield item.id, copy_presentation(item)
     if item.subject:
         yield from copy(item.subject)
+    for child in item.children:
+        if copied_with_parent(child):
+            yield child.id, ChildPresentationCopy(copy_presentation(child))
+
+
+@paste.register
+def _paste_child_presentation(copy_data: ChildPresentationCopy, _diagram, lookup):
+    cls, data, _diagram_ref, parent_ref = copy_data.presentation_copy
+    parent = lookup(parent_ref)
+    subject = (
+        next(deserialize(data["subject"], lookup), None) if "subject" in data else None
+    )
+
+    if item := next(
+        (c for c in parent.children if c.subject is subject and type(c) is cls), None
+    ):
+        parent.diagram.connections.disconnect_item(item)
+    else:
+        item = parent.diagram.create(cls, parent=parent, subject=subject)
+    yield item
+
+    for name, ser in data.items():
+        for value in deserialize(ser, lookup):
+            item.load(name, value)
 
 
 @paste.register

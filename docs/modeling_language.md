@@ -136,6 +136,22 @@ Paste previously copied data. Based on the data type created in the
 Returns the newly created item or element.
 ```
 
+Some items are not created by the user, but by their parent item. For example, an activity item creates an item
+for every parameter of the activity. Such an item should be copied with its parent, and not on its own.
+Register the item type for that:
+
+```python
+@copied_with_parent.register
+def my_item_copied_with_parent(item: MyItem) -> bool:
+    return True
+```
+
+```{function} gaphor.diagram.copypaste.copied_with_parent(item: ~gaphor.core.modeling.Presentation) -> bool
+
+Determine if an item is copied with its parent, and not on its own.
+When pasted, the item the new parent created is used, so the item is not created a second time.
+```
+
 Gaphor provides some convenience functions:
 
 ```{function} gaphor.diagram.copypaste.copy_full(items: ~collections.abc.Collection[~gaphor.core.modeling.Base], lookup: ~collections.abc.Callable[[Id], ~gaphor.core.modeling.Base | None] | None = None) -> CopyData:

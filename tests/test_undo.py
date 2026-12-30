@@ -7,8 +7,9 @@ from gaphor import UML
 from gaphor.application import Application
 from gaphor.core import Transaction, event_handler
 from gaphor.core.modeling import AssociationUpdated, Diagram
-from gaphor.diagram.copypaste import copy_full, paste_full
-from gaphor.diagram.tests.fixtures import connect
+from gaphor.diagram.copypaste import copy_full, paste_full, paste_link
+from gaphor.diagram.tests.fixtures import connect, get_connected
+from gaphor.UML.actions.activity import ActivityItem
 from gaphor.UML.classes import (
     AssociationItem,
     ClassItem,
@@ -301,6 +302,31 @@ def test_can_undo_diagram_with_content(event_manager, element_factory, undo_mana
 
     assert new_diagram
     assert new_diagram.ownedPresentation
+
+
+def test_undo_paste_of_activity_with_parameter_node(
+    event_manager, element_factory, undo_manager
+):
+    with Transaction(event_manager):
+        diagram: Diagram = element_factory.create(Diagram)
+        activity_item = diagram.create(
+            ActivityItem, subject=element_factory.create(UML.Activity)
+        )
+        node = element_factory.create(UML.ActivityParameterNode)
+        node.parameter = element_factory.create(UML.Parameter)
+        activity_item.subject.node = node
+        other_diagram: Diagram = element_factory.create(Diagram)
+
+    buffer = copy_full([activity_item], element_factory.lookup)
+    with Transaction(event_manager):
+        paste_link(buffer, other_diagram)
+
+    undo_manager.undo_transaction()
+
+    (node_item,) = activity_item.children
+    assert not other_diagram.ownedPresentation
+    assert node_item.subject is node
+    assert get_connected(node_item, node_item.handles()[0]) is activity_item
 
 
 def test_reflexive_message_undo(event_manager, element_factory, undo_manager):

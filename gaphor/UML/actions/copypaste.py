@@ -1,4 +1,4 @@
-from gaphor.diagram.copypaste import copy, copy_presentation
+from gaphor.diagram.copypaste import copied_with_parent, copy, copy_presentation
 from gaphor.UML import (
     Activity,
     ActivityEdge,
@@ -33,9 +33,11 @@ def copy_activity_parameter_node(element: ActivityParameterNode):
     yield from copy(element.parameter)
 
 
-@copy.register
-def copy_activity_parameter_node_item(element: ActivityParameterNodeItem):
-    return []
+@copied_with_parent.register
+def activity_parameter_node_item_copied_with_parent(
+    _item: ActivityParameterNodeItem,
+) -> bool:
+    return True
 
 
 @copy.register
