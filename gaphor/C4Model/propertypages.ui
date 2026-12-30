@@ -2,8 +2,6 @@
 <interface>
   <requires lib="gtk" version="4.0"/>
 
-  <object class="GtkTextBuffer" id="description-text-buffer"/>
-
   <object class="GtkBox" id="description-editor">
     <property name="orientation">vertical</property>
     <child>
@@ -20,7 +18,12 @@
         <child>
           <object class="GtkTextView" id="description">
             <property name="wrap_mode">word</property>
-            <property name="buffer">description-text-buffer</property>
+            <property name="buffer">
+              <object class="GtkTextBuffer">
+                <property name="text" bind-source="binding" bind-property="description"
+                          bind-flags="bidirectional|sync-create"/>
+              </object>
+            </property>
             <property name="height-request">96</property>
           </object>
         </child>
@@ -43,7 +46,10 @@
       </object>
     </child>
     <child>
-      <object class="GtkEntry" id="technology" />
+      <object class="GtkEntry" id="technology">
+        <property name="text" bind-source="binding" bind-property="technology"
+                  bind-flags="bidirectional|sync-create"/>
+      </object>
     </child>
     <style>
       <class name="propertypage"/>

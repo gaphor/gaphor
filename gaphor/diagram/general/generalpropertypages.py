@@ -2,7 +2,6 @@ from gi.repository import GObject
 
 from gaphor.diagram.general.metadata import MetadataItem
 from gaphor.diagram.general.simpleitem import Box, Diamond, Ellipse, Line, LineEndStyle
-from gaphor.diagram.iconname import to_kebab_case
 from gaphor.diagram.propertypages import (
     PropertyPageBase,
     PropertyPages,
@@ -123,39 +122,97 @@ class LineEndPropertyPage(PropertyPageBase):
             self.binding.run_dispose()
 
 
+class MetadataPropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("createdBy", lambda *_: self.notify("created-by"))
+        self.watcher.watch("description", lambda *_: self.notify("description"))
+        self.watcher.watch("website", lambda *_: self.notify("website"))
+        self.watcher.watch("revision", lambda *_: self.notify("revision"))
+        self.watcher.watch("license", lambda *_: self.notify("license"))
+        self.watcher.watch("createdOn", lambda *_: self.notify("created-on"))
+        self.watcher.watch("updatedOn", lambda *_: self.notify("updated-on"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def created_by(self) -> str:
+        return self.item.createdBy or ""
+
+    @created_by.setter  # type: ignore[no-redef]
+    def created_by(self, created_by: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.createdBy = created_by
+
+    @GObject.Property(type=str)
+    def description(self) -> str:
+        return self.item.description or ""
+
+    @description.setter  # type: ignore[no-redef]
+    def description(self, description: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.description = description
+
+    @GObject.Property(type=str)
+    def website(self) -> str:
+        return self.item.website or ""
+
+    @website.setter  # type: ignore[no-redef]
+    def website(self, website: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.website = website
+
+    @GObject.Property(type=str)
+    def revision(self) -> str:
+        return self.item.revision or ""
+
+    @revision.setter  # type: ignore[no-redef]
+    def revision(self, revision: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.revision = revision
+
+    @GObject.Property(type=str)
+    def license(self) -> str:
+        return self.item.license or ""
+
+    @license.setter  # type: ignore[no-redef]
+    def license(self, license: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.license = license
+
+    @GObject.Property(type=str)
+    def created_on(self) -> str:
+        return self.item.createdOn or ""
+
+    @created_on.setter  # type: ignore[no-redef]
+    def created_on(self, created_on: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.createdOn = created_on
+
+    @GObject.Property(type=str)
+    def updated_on(self) -> str:
+        return self.item.updatedOn or ""
+
+    @updated_on.setter  # type: ignore[no-redef]
+    def updated_on(self, updated_on: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.updatedOn = updated_on
+
+
 @PropertyPages.register(MetadataItem)
 class MetadataPropertyPage(PropertyPageBase):
     def __init__(self, item, event_manager):
         self.item = item
         self.event_manager = event_manager
-        self.watcher = item and item.watcher()
 
     def construct(self):
-        attrs = [
-            "createdBy",
-            "description",
-            "website",
-            "revision",
-            "license",
-            "createdOn",
-            "updatedOn",
-        ]
-
         builder = new_builder(
             "metadata-editor",
-            signals={
-                f"{to_kebab_case(a)}-changed": (self._on_field_change, a) for a in attrs
-            },
+            binding=MetadataPropertyBinding(self.item, self.event_manager),
         )
 
-        item = self.item
-
-        for a in attrs:
-            builder.get_object(f"{to_kebab_case(a)}").set_text(getattr(item, a) or "")
-
         return builder.get_object("metadata-editor")
-
-    def _on_field_change(self, entry, field_name):
-        with Transaction(self.event_manager, context="editing"):
-            text = entry.get_text()
-            setattr(self.item, field_name, text)

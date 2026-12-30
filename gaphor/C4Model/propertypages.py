@@ -1,14 +1,35 @@
+from gi.repository import GObject
+
 from gaphor.C4Model import c4model
 from gaphor.core import Transaction
 from gaphor.diagram.propertypages import (
     PropertyPageBase,
     PropertyPages,
-    handler_blocking,
     new_resource_builder,
-    unsubscribe_all_on_destroy,
 )
 
 new_builder = new_resource_builder("gaphor.C4Model")
+
+
+class DescriptionPropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("description", lambda *_: self.notify("description"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def description(self) -> str:
+        return self.subject.description or ""
+
+    @description.setter  # type: ignore[no-redef]
+    def description(self, description: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.subject.description = description
 
 
 @PropertyPages.register(c4model.Container)
@@ -20,37 +41,35 @@ class DescriptionPropertyPage(PropertyPageBase):
         super().__init__()
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject.watcher()
 
     def construct(self):
         builder = new_builder(
             "description-editor",
-            "description-text-buffer",
-        )
-        subject = self.subject
-
-        description = builder.get_object("description")
-
-        buffer = builder.get_object("description-text-buffer")
-        if subject.description:
-            buffer.set_text(subject.description)
-
-        @handler_blocking(buffer, "changed", self._on_description_changed)
-        def text_handler(event):
-            if not description.props.has_focus:
-                buffer.set_text(event.new_value or "")
-
-        self.watcher.watch("description", text_handler)
-
-        return unsubscribe_all_on_destroy(
-            builder.get_object("description-editor"), self.watcher
+            binding=DescriptionPropertyBinding(self.subject, self.event_manager),
         )
 
-    def _on_description_changed(self, buffer):
+        return builder.get_object("description-editor")
+
+
+class TechnologyPropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("technology", lambda *_: self.notify("technology"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def technology(self) -> str:
+        return self.subject.technology or ""
+
+    @technology.setter  # type: ignore[no-redef]
+    def technology(self, technology: str):
         with Transaction(self.event_manager, context="editing"):
-            self.subject.description = buffer.get_text(
-                buffer.get_start_iter(), buffer.get_end_iter(), False
-            )
+            self.subject.technology = technology
 
 
 @PropertyPages.register(c4model.Container)
@@ -62,31 +81,11 @@ class TechnologyPropertyPage(PropertyPageBase):
         super().__init__()
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject.watcher()
 
     def construct(self):
         builder = new_builder(
             "technology-editor",
-        )
-        subject = self.subject
-
-        technology = builder.get_object("technology")
-        technology.set_text(subject.technology or "")
-
-        @handler_blocking(technology, "changed", self._on_technology_changed)
-        def text_handler(event):
-            if (
-                event.element is subject
-                and (event.new_value or "") != technology.get_text()
-            ):
-                technology.set_text(event.new_value or "")
-
-        self.watcher.watch("technology", text_handler)
-
-        return unsubscribe_all_on_destroy(
-            builder.get_object("technology-editor"), self.watcher
+            binding=TechnologyPropertyBinding(self.subject, self.event_manager),
         )
 
-    def _on_technology_changed(self, entry):
-        with Transaction(self.event_manager, context="editing"):
-            self.subject.technology = entry.get_text()
+        return builder.get_object("technology-editor")

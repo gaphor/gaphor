@@ -19,6 +19,12 @@
           <object class="GtkTextView" id="comment">
             <property name="wrap-mode">word</property>
             <property name="height-request">96</property>
+            <property name="buffer">
+              <object class="GtkTextBuffer">
+                <property name="text" bind-source="binding" bind-property="body"
+                          bind-flags="bidirectional|sync-create"/>
+              </object>
+            </property>
           </object>
         </property>
       </object>
@@ -35,6 +41,8 @@
       <object class="GtkLabel" id="type-label">
         <property name="halign">center</property>
         <property name="hexpand">yes</property>
+        <property name="label" bind-source="binding" bind-property="name"
+                  bind-flags="sync-create"/>
         <style>
           <class name="title"/>
         </style>
@@ -60,6 +68,8 @@
     <child>
       <object class="GtkEntry" id="name-entry">
         <property name="focusable">1</property>
+        <property name="text" bind-source="binding" bind-property="name"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -191,7 +201,8 @@
         <child>
           <object class="GtkSwitch" id="line-rectilinear">
             <property name="halign">end</property>
-            <signal name="notify::active" handler="rectilinear-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="orthogonal"
+              bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -206,12 +217,17 @@
             <property name="halign">start</property>
             <property name="hexpand">1</property>
             <property name="hexpand-set">1</property>
+            <property name="sensitive" bind-source="binding" bind-property="orthogonal"
+              bind-flags="sync-create"/>
           </object>
         </child>
         <child>
           <object class="GtkSwitch" id="flip-orientation">
             <property name="halign">end</property>
-            <signal name="notify::active" handler="orientation-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="horizontal"
+              bind-flags="bidirectional|sync-create"/>
+            <property name="sensitive" bind-source="binding" bind-property="orthogonal"
+              bind-flags="sync-create"/>
           </object>
         </child>
       </object>
@@ -238,6 +254,12 @@
           <object class="GtkTextView" id="note">
             <property name="wrap-mode">word</property>
             <property name="height-request">96</property>
+            <property name="buffer">
+              <object class="GtkTextBuffer">
+                <property name="text" bind-source="binding" bind-property="note"
+                          bind-flags="bidirectional|sync-create"/>
+              </object>
+            </property>
           </object>
         </property>
       </object>
@@ -260,7 +282,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="created-by">
-        <signal name="changed" handler="created-by-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="created-by"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -274,7 +297,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="description">
-        <signal name="changed" handler="description-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="description"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -288,7 +312,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="website">
-        <signal name="changed" handler="website-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="website"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -302,7 +327,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="revision">
-        <signal name="changed" handler="revision-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="revision"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -316,7 +342,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="license">
-        <signal name="changed" handler="license-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="license"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -330,7 +357,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="created-on">
-        <signal name="changed" handler="created-on-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="created-on"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -344,7 +372,8 @@
     </child>
     <child>
       <object class="GtkEntry" id="updated-on">
-        <signal name="changed" handler="updated-on-changed" swapped="no"/>
+        <property name="text" bind-source="binding" bind-property="updated-on"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -392,7 +421,8 @@
                 <property name="use-markup">1</property>
                 <property name="wrap">0</property>
                 <property name="selectable">1</property>
-                <property name="label" translatable="yes">No focused item.</property>
+                <property name="label" bind-source="binding" bind-property="text"
+                  bind-flags="sync-create"/>
                 <property name="xalign">0</property>
                 <property name="yalign">0</property>
                 <style>

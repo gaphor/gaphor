@@ -1,14 +1,33 @@
-from gi.repository import Gtk
+from gi.repository import GObject
 
 from gaphor.diagram.propertypages import (
     PropertyPageBase,
     PropertyPages,
-    handler_blocking,
     new_builder,
-    unsubscribe_all_on_destroy,
 )
 from gaphor.transaction import Transaction
 from gaphor.UML import Comment
+
+
+class CommentPropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("body", lambda *_: self.notify("body"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def body(self) -> str:
+        return self.subject.body or ""
+
+    @body.setter  # type: ignore[no-redef]
+    def body(self, body: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.subject.body = body
 
 
 @PropertyPages.register(Comment)
@@ -20,7 +39,6 @@ class CommentPropertyPage(PropertyPageBase):
     def __init__(self, subject, event_manager):
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject and subject.watcher()
 
     def construct(self):
         subject = self.subject
@@ -28,27 +46,9 @@ class CommentPropertyPage(PropertyPageBase):
         if not subject:
             return
 
-        builder = new_builder("comment-editor")
-        text_view = builder.get_object("comment")
-
-        buffer = Gtk.TextBuffer()
-        if subject.body:
-            buffer.set_text(subject.body)
-        text_view.set_buffer(buffer)
-
-        @handler_blocking(buffer, "changed", self._on_body_change)
-        def handler(event):
-            if not text_view.props.has_focus:
-                buffer.set_text(event.new_value or "")
-
-        self.watcher.watch("body", handler)
-
-        return unsubscribe_all_on_destroy(
-            builder.get_object("comment-editor"), self.watcher
+        builder = new_builder(
+            "comment-editor",
+            binding=CommentPropertyBinding(subject, self.event_manager),
         )
 
-    def _on_body_change(self, buffer):
-        with Transaction(self.event_manager):
-            self.subject.body = buffer.get_text(
-                buffer.get_start_iter(), buffer.get_end_iter(), False
-            )
+        return builder.get_object("comment-editor")

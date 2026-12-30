@@ -65,7 +65,7 @@ class ImagePropertyPage(PropertyPageBase):
                     if self.subject.subject.name in [
                         None,
                         gettext("New Image"),
-                    ] and (new_image_name := self.sanitize_image_name(filename)):
+                    ] and (new_image_name := sanitize_image_name(filename)):
                         self.subject.subject.name = new_image_name
             except Exception:
                 await error_dialog(
@@ -90,8 +90,9 @@ class ImagePropertyPage(PropertyPageBase):
                 self.subject.width = image.width
                 self.subject.height = image.height
 
-    def sanitize_image_name(self, filename):
-        return "".join(
-            chr if chr.isalnum() or (chr in [" ", "_", "-"]) else "_"
-            for chr in Path(filename).stem
-        )
+
+def sanitize_image_name(filename):
+    return "".join(
+        chr if chr.isalnum() or (chr in [" ", "_", "-"]) else "_"
+        for chr in Path(filename).stem
+    )
