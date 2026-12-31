@@ -113,6 +113,7 @@ def draw_choice_pseudostate(box, context, bounding_box):
 
 def draw_entry_point_pseudostate(box, context, bounding_box):
     ellipse(context.cairo, *bounding_box)
+    stroke(context, fill=False)
 
 
 def draw_exit_point_pseudostate(box, context, bounding_box):
