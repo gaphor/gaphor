@@ -16,9 +16,12 @@
     <child>
       <object class="GtkDropDown" id="metaclass-dropdown">
         <property name="enable-search">1</property>
+        <property name="model">classes</property>
         <property name="expression">
           <lookup type="GtkStringObject" name="string"/>
         </property>
+        <property name="selected" bind-source="binding" bind-property="name"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
