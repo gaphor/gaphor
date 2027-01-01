@@ -51,10 +51,11 @@
       <object class="GtkBox">
         <child>
           <object class="GtkLabel" id="head-title">
-            <property name="label" translatable="yes">Head:</property>
             <property name="ellipsize">end</property>
             <property name="xalign">0</property>
             <property name="hexpand">1</property>
+            <property name="label" bind-source="head" bind-property="title"
+                    bind-flags="sync-create"/>
             <style>
               <class name="title"/>
             </style>
@@ -100,7 +101,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
     <child>
       <object class="GtkEntry" id="head-name">
         <property name="focusable">1</property>
-        <signal name="changed" handler="head-name-changed" swapped="no"/>
+        <property name="text" bind-source="head" bind-property="name"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -114,7 +116,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="head-navigation-changed" swapped="no"/>
+        <property name="selected" bind-source="head" bind-property="navigability"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -128,7 +131,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="head-aggregation-changed" swapped="no"/>
+        <property name="selected" bind-source="head" bind-property="aggregation"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -164,10 +168,11 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
       <object class="GtkBox">
         <child>
           <object class="GtkLabel" id="tail-title">
-            <property name="label" translatable="yes">Tail:</property>
             <property name="ellipsize">end</property>
             <property name="xalign">0</property>
             <property name="hexpand">1</property>
+            <property name="label" bind-source="tail" bind-property="title"
+                    bind-flags="sync-create"/>
             <style>
               <class name="title"/>
             </style>
@@ -213,7 +218,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
     <child>
       <object class="GtkEntry" id="tail-name">
         <property name="focusable">1</property>
-        <signal name="changed" handler="tail-name-changed" swapped="no"/>
+        <property name="text" bind-source="tail" bind-property="name"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -227,7 +233,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="tail-navigation-changed" swapped="no"/>
+        <property name="selected" bind-source="tail" bind-property="navigability"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -241,7 +248,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="tail-aggregation-changed" swapped="no"/>
+        <property name="selected" bind-source="tail" bind-property="aggregation"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
