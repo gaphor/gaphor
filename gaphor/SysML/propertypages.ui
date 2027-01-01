@@ -24,7 +24,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="use-item-flow">
-            <signal name="notify::active" handler="item-flow-active" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="use-item-flow"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -33,20 +34,27 @@
       <object class="GtkLabel">
         <property name="label" translatable="yes">Item Property</property>
         <property name="xalign">0</property>
+        <property name="sensitive" bind-source="binding" bind-property="use-item-flow"
+                  bind-flags="sync-create"/>
       </object>
     </child>
     <child>
       <object class="GtkBox">
         <child>
           <object class="GtkEntry" id="item-flow-name">
-            <signal name="changed" handler="item-flow-name-changed" swapped="no" />
             <property name="halign">start</property>
             <property name="hexpand">yes</property>
+            <property name="text" bind-source="binding" bind-property="item-flow-name"
+                      bind-flags="bidirectional|sync-create"/>
+            <property name="sensitive" bind-source="binding" bind-property="use-item-flow"
+                      bind-flags="sync-create"/>
           </object>
         </child>
         <child>
           <object class="GtkButton" id="item-flow-invert">
             <property name="tooltip-text" translatable="yes">Invert direction</property>
+            <property name="sensitive" bind-source="binding" bind-property="use-item-flow"
+                      bind-flags="sync-create"/>
             <signal name="clicked" handler="invert-direction-changed" swapped="no" />
             <child>
               <object class="GtkImage">
@@ -64,14 +72,21 @@
       <object class="GtkLabel">
         <property name="label" translatable="yes">Allocated Type</property>
         <property name="halign">start</property>
+        <property name="sensitive" bind-source="binding" bind-property="use-item-flow"
+                  bind-flags="sync-create"/>
       </object>
     </child>
     <child>
       <object class="GtkDropDown" id="item-flow-type">
         <property name="enable-search">1</property>
+        <property name="model">classifiers</property>
         <property name="expression">
           <lookup type="LabelValue" name="label" />
         </property>
+        <property name="selected" bind-source="binding" bind-property="item-flow-type"
+                  bind-flags="bidirectional|sync-create"/>
+        <property name="sensitive" bind-source="binding" bind-property="use-item-flow"
+                  bind-flags="sync-create"/>
       </object>
     </child>
     <style>

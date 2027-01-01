@@ -290,6 +290,92 @@ class PropertyAggregationPropertyPage(PropertyPageBase):
         return builder.get_object("property-aggregation-editor")
 
 
+class ItemFlowPropertyBinding(GObject.Object):
+    def __init__(self, subject, classifiers, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.classifiers = classifiers
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+
+        if isinstance(subject, UML.Connector):
+            self.watcher.watch(
+                "informationFlow[SysML:ItemFlow].itemProperty.name",
+                lambda *_: self.notify("item-flow-name"),
+            )
+            self.watcher.watch(
+                "informationFlow[SysML:ItemFlow].itemProperty.type.name",
+                lambda *_: self.notify("item-flow-type"),
+            )
+        elif isinstance(subject, UML.Relationship):
+            self.watcher.watch(
+                "abstraction[SysML:ItemFlow].itemProperty.name",
+                lambda *_: self.notify("item-flow-name"),
+            )
+            self.watcher.watch(
+                "abstraction[SysML:ItemFlow].itemProperty.type.name",
+                lambda *_: self.notify("item-flow-type"),
+            )
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def use_item_flow(self) -> bool:
+        return isinstance(item_flow(self.subject), sysml.ItemFlow)
+
+    @use_item_flow.setter  # type: ignore[no-redef]
+    def use_item_flow(self, active: bool):
+        subject = self.subject
+        iflow = item_flow(self.subject)
+        with Transaction(self.event_manager, context="editing"):
+            if active and not iflow:
+                if isinstance(subject, UML.Connector):
+                    subject.informationFlow = create_item_flow(subject)
+                elif isinstance(subject, UML.Association):
+                    subject.abstraction = create_item_flow(subject)
+            elif not active and iflow:
+                iflow.unlink()
+
+    @GObject.Property(type=str)
+    def item_flow_name(self):
+        if (iflow := item_flow(self.subject)) and iflow.itemProperty:
+            return iflow.itemProperty.name or ""
+        return ""
+
+    @item_flow_name.setter  # type: ignore[no-redef]
+    def item_flow_name(self, name: str):
+        if not (iflow := item_flow(self.subject)):
+            return
+
+        with Transaction(self.event_manager, context="editing"):
+            iflow.itemProperty.name = name
+
+    @GObject.Property(type=int)
+    def item_flow_type(self):
+        if not (iflow := item_flow(self.subject)):
+            return 0
+
+        next(
+            n
+            for n, lv in enumerate(self.classifiers)
+            if lv.value == iflow.itemProperty.type.id
+        )
+
+    @item_flow_type.setter  # type: ignore[no-redef]
+    def item_flow_type(self, selected: int):
+        if not (iflow := item_flow(self.subject)):
+            return
+
+        with Transaction(self.event_manager):
+            if id := self.classifiers[selected].value:
+                element = self.subject.model.lookup(id)
+                assert isinstance(element, UML.Type)
+                iflow.itemProperty.type = element
+            else:
+                del iflow.itemProperty.type
+
+
 @PropertyPages.register(UML.Association)
 @PropertyPages.register(UML.Connector)
 class ItemFlowPropertyPage(PropertyPageBase):
@@ -302,97 +388,29 @@ class ItemFlowPropertyPage(PropertyPageBase):
         self.subject = subject
         self.event_manager = event_manager
 
-    @property
-    def information_flow(self):
-        subject = self.subject
-        if isinstance(subject, UML.Connector):
-            iflows = subject.informationFlow
-        elif isinstance(subject, UML.Relationship):
-            iflows = subject.abstraction
-        return iflows[0] if iflows else None
-
     def construct(self):
         if not self.subject:
             return
 
+        classifiers = list_of_classifiers(self.subject.model, UML.Classifier)
+
         builder = new_builder(
             "item-flow-editor",
             signals={
-                "item-flow-active": (self._on_item_flow_active,),
-                "item-flow-name-changed": (self._on_item_flow_name_changed,),
                 "invert-direction-changed": (self.on_invert_direction_changed,),
+            },
+            binding={
+                "binding": ItemFlowPropertyBinding(
+                    self.subject, classifiers, self.event_manager
+                ),
+                "classifiers": classifiers,
             },
         )
 
-        use_flow = builder.get_object("use-item-flow")
-        self.entry = builder.get_object("item-flow-name")
-
-        dropdown = builder.get_object("item-flow-type")
-        model = list_of_classifiers(self.subject.model, UML.Classifier)
-        dropdown.set_model(model)
-
-        use_flow.set_active(isinstance(self.information_flow, sysml.ItemFlow))
-        use_flow.set_sensitive(
-            not (
-                self.information_flow
-                and type(self.information_flow) is UML.InformationFlow
-            )
-        )
-        self.entry.set_sensitive(use_flow.get_active())
-        if (iflow := self.information_flow) and iflow.itemProperty:
-            assert isinstance(iflow, sysml.ItemFlow)
-            self.entry.set_text(iflow.itemProperty.name or "")
-            if iflow.itemProperty.type:
-                dropdown.set_selected(
-                    next(
-                        n
-                        for n, lv in enumerate(model)
-                        if lv.value == iflow.itemProperty.type.id
-                    )
-                )
-
-        dropdown.connect("notify::selected", self._on_item_flow_type_changed)
-
         return builder.get_object("item-flow-editor")
 
-    def _on_item_flow_active(self, switch, gparam):
-        active = switch.get_active()
-        subject = self.subject
-        iflow = self.information_flow
-        with Transaction(self.event_manager):
-            if active and not iflow:
-                if isinstance(subject, UML.Connector):
-                    subject.informationFlow = create_item_flow(subject)
-                elif isinstance(subject, UML.Relationship):
-                    subject.abstraction = create_item_flow(subject)
-            elif not active and iflow:
-                iflow.unlink()
-        self.entry.set_sensitive(switch.get_active())
-        self.entry.set_text("")
-
-    def _on_item_flow_name_changed(self, entry):
-        if not (iflow := self.information_flow):
-            return
-
-        assert isinstance(iflow, sysml.ItemFlow)
-        with Transaction(self.event_manager, context="editing"):
-            iflow.itemProperty.name = entry.get_text()
-
-    def _on_item_flow_type_changed(self, dropdown, _pspec):
-        if not (iflow := self.information_flow):
-            return
-
-        assert isinstance(iflow, sysml.ItemFlow)
-        with Transaction(self.event_manager):
-            if id := dropdown.get_selected_item().value:
-                element = self.subject.model.lookup(id)
-                assert isinstance(element, UML.Type)
-                iflow.itemProperty.type = element
-            else:
-                del iflow.itemProperty.type
-
     def on_invert_direction_changed(self, button):
-        if not (iflow := self.information_flow):
+        if not (iflow := item_flow(self.subject)):
             return
 
         with Transaction(self.event_manager):
@@ -400,6 +418,15 @@ class ItemFlowPropertyPage(PropertyPageBase):
                 iflow.informationTarget,
                 iflow.informationSource,
             )
+
+
+def item_flow(subject: UML.Connector | UML.Relationship) -> sysml.ItemFlow | None:
+    if isinstance(subject, UML.Connector):
+        iflows = subject.informationFlow
+    elif isinstance(subject, UML.Relationship):
+        iflows = subject.abstraction
+
+    return next((f for f in iflows if isinstance(f, sysml.ItemFlow)), None)
 
 
 def create_item_flow(subject: UML.Association | UML.Connector) -> sysml.ItemFlow:
