@@ -76,11 +76,13 @@ def test_update_model_when_new_parameter_added(element_factory, event_manager):
     subject = element_factory.create(UML.Activity)
 
     property_page = ActivityPage(subject, event_manager)
-    property_page.construct()
+    widget = property_page.construct()
+    parameter_list = find(widget, "parameter-list")
+    model = parameter_list.get_model()
 
     subject.node = activity_parameter_node(element_factory, "one")
 
-    assert property_page.model.get_n_items() == 2  # one + empty row
+    assert model.get_n_items() == 2  # one + empty row
 
 
 def test_activity_parameter_node_name_editing(element_factory, event_manager):
@@ -101,14 +103,16 @@ def test_update_model_when_new_parameter_added_via_list_model(
     subject = element_factory.create(UML.Activity)
 
     property_page = ActivityPage(subject, event_manager)
-    property_page.construct()
+    widget = property_page.construct()
 
-    new_view = property_page.model.get_item(0)
+    parameter_list = find(widget, "parameter-list")
+    model = parameter_list.get_model()
+    new_view = model.get_item(0)
     new_view.parameter = "new"
 
-    assert property_page.model.get_n_items() == 2  # one + empty row
-    assert property_page.model.get_item(0).node is new_view.node
-    assert property_page.model.get_item(1).node is None
+    assert model.get_n_items() == 2  # one + empty row
+    assert model.get_item(0).node is new_view.node
+    assert model.get_item(1).node is None
 
 
 def test_update_model_with_single_node_when_parameter_deleted(
@@ -118,13 +122,15 @@ def test_update_model_with_single_node_when_parameter_deleted(
     subject.node = node = activity_parameter_node(element_factory, "one")
 
     property_page = ActivityPage(subject, event_manager)
-    property_page.construct()
+    widget = property_page.construct()
+    parameter_list = find(widget, "parameter-list")
+    model = parameter_list.get_model()
 
     del subject.node[node]
 
     assert not subject.node
-    assert property_page.model.get_n_items() == 1
-    assert property_page.model.get_item(0).node is None
+    assert model.get_n_items() == 1
+    assert model.get_item(0).node is None
 
 
 def test_update_model_with_multiple_nodes_when_parameter_deleted(
@@ -135,13 +141,15 @@ def test_update_model_with_multiple_nodes_when_parameter_deleted(
     subject.node = activity_parameter_node(element_factory, "two")
 
     property_page = ActivityPage(subject, event_manager)
-    property_page.construct()
+    widget = property_page.construct()
+    parameter_list = find(widget, "parameter-list")
+    model = parameter_list.get_model()
 
     del subject.node[node]
 
-    assert property_page.model.get_n_items() == 2
-    assert property_page.model.get_item(0).node in subject.node
-    assert property_page.model.get_item(1).node is None
+    assert model.get_n_items() == 2
+    assert model.get_item(0).node in subject.node
+    assert model.get_item(1).node is None
 
 
 def test_activity_parameter_node_reorder_down(element_factory, event_manager):

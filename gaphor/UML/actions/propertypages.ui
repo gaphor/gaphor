@@ -365,6 +365,11 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </style>
             <property name="height-request">112</property>
             <property name="focusable">1</property>
+            <property name="model">
+              <object class="GtkSingleSelection">
+                <property name="model">parameters</property>
+              </object>
+            </property>
             <child>
               <object class="GtkColumnViewColumn">
                 <property name="title" translatable="yes">Parameter Nodes</property>

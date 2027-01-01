@@ -3,10 +3,9 @@ from __future__ import annotations
 from gi.repository import Gio, GObject, Gtk
 
 from gaphor import UML
-from gaphor.core import event_handler, gettext
+from gaphor.core import gettext
 from gaphor.core.eventmanager import EventManager
 from gaphor.core.format import format, parse
-from gaphor.core.modeling import AssociationUpdated
 from gaphor.diagram.propertypages import (
     PropertyPageBase,
     PropertyPages,
@@ -115,25 +114,21 @@ class ActivityPage(PropertyPageBase):
     def __init__(self, subject: UML.Activity, event_manager: EventManager):
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject and subject.watcher()
 
     def construct(self):
-        subject = self.subject
-
-        if not subject:
+        if not self.subject:
             return
+
+        parameters = activity_parameter_node_model(self.subject, self.event_manager)
 
         builder = new_builder(
             "activity-editor",
-            "parameters-info",
             signals={
                 "parameter-activated": (list_view_activated,),
                 "parameter-key-pressed": (list_view_key_handler,),
-                "parameters-info-clicked": (self.on_parameters_info_clicked,),
             },
+            binding={"parameters": parameters},
         )
-
-        self.info = builder.get_object("parameters-info")
         help_link(builder, "parameters-info-icon", "parameters-info")
 
         column_view: Gtk.ListView = builder.get_object("parameter-list")
@@ -153,25 +148,17 @@ class ActivityPage(PropertyPageBase):
         ):
             column.set_factory(factory)
 
-        self.model = activity_parameter_node_model(subject, self.event_manager)
-        selection = Gtk.SingleSelection.new(self.model)
-        column_view.set_model(selection)
+        def on_nodes_changed(event):
+            update_activity_parameter_node_model(
+                parameters, self.subject, self.event_manager
+            )
 
-        if self.watcher:
-            self.watcher.watch("node", self.on_nodes_changed)
+        watcher = self.subject.watcher()
+        watcher.watch("node", on_nodes_changed)
 
         return unsubscribe_all_on_destroy(
-            builder.get_object("activity-editor"), self.watcher
+            builder.get_object("activity-editor"), watcher
         )
-
-    @event_handler(AssociationUpdated)
-    def on_nodes_changed(self, event):
-        update_activity_parameter_node_model(
-            self.model, self.subject, self.event_manager
-        )
-
-    def on_parameters_info_clicked(self, image, event):
-        self.info.set_visible(True)
 
 
 class ActivityParameterNodeNamePropertyBinding(GObject.Object):

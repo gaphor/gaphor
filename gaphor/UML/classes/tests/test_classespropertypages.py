@@ -94,8 +94,9 @@ def test_attributes_page_add_attribute(element_factory, event_manager):
 
     property_page = AttributesPage(subject, event_manager)
 
-    property_page.construct()
-    property_page.model.get_item(0).attribute = "+ attr: str"
+    widget = property_page.construct()
+    attributes_list = find(widget, "attributes-list")
+    attributes_list.get_model().get_item(0).attribute = "+ attr: str"
 
     assert subject.attribute[0].name == "attr"
     assert subject.attribute[0].typeValue == "str"
@@ -106,8 +107,9 @@ def test_attributes_page_add_attribute_to_signal(element_factory, event_manager)
 
     property_page = AttributesPage(subject, event_manager)
 
-    assert property_page.construct()
-    property_page.model.get_item(0).attribute = "+ attr: str"
+    widget = property_page.construct()
+    attributes_list = find(widget, "attributes-list")
+    attributes_list.get_model().get_item(0).attribute = "+ attr: str"
 
     assert subject.ownedAttribute[0].name == "attr"
     assert subject.ownedAttribute[0].typeValue == "str"
@@ -205,7 +207,8 @@ def test_operations_page_add_operation(element_factory, event_manager):
 
     property_page = OperationsPage(subject, event_manager)
 
-    property_page.construct()
-    property_page.model.get_item(0).operation = "+ oper()"
+    widget = property_page.construct()
+    operations_list = find(widget, "operations-list")
+    operations_list.get_model().get_item(0).operation = "+ oper()"
 
     assert subject.ownedOperation[0].name == "oper"

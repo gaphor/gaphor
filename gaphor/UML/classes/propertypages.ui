@@ -335,6 +335,11 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
           <object class="GtkColumnView" id="attributes-list">
             <property name="height-request">112</property>
             <property name="focusable">1</property>
+            <property name="model">
+              <object class="GtkSingleSelection">
+                <property name="model">attributes</property>
+              </object>
+            </property>
             <style>
               <class name="data-table"/>
             </style>
@@ -626,6 +631,11 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
           <object class="GtkColumnView" id="operations-list">
             <property name="height-request">112</property>
             <property name="focusable">1</property>
+            <property name="model">
+              <object class="GtkSingleSelection">
+                <property name="model">operations</property>
+              </object>
+            </property>
             <style>
               <class name="data-table"/>
             </style>
@@ -737,6 +747,11 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
           <object class="GtkColumnView" id="enumerations-list">
             <property name="height-request">112</property>
             <property name="focusable">1</property>
+            <property name="model">
+              <object class="GtkSingleSelection">
+                <property name="model">enumerations</property>
+              </object>
+            </property>
             <style>
               <class name="data-table"/>
             </style>

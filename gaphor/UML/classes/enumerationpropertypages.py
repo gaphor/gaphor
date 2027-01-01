@@ -98,11 +98,12 @@ class EnumerationPage(PropertyPageBase):
         super().__init__()
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject and subject.watcher()
 
     def construct(self):
         if not isinstance(self.subject, UML.Enumeration):
             return
+
+        enumerations = enumeration_model(self.subject, self.event_manager)
 
         builder = new_builder(
             "enumerations-editor",
@@ -110,11 +111,10 @@ class EnumerationPage(PropertyPageBase):
             signals={
                 "enumerations-activated": (list_view_activated,),
                 "enumerations-key-pressed": (list_view_key_handler,),
-                "enumerations-info-clicked": (self.on_enumerations_info_clicked,),
             },
+            binding={"enumerations": enumerations},
         )
 
-        self.info = builder.get_object("enumerations-info")
         help_link(builder, "enumerations-info-icon", "enumerations-info")
 
         column_view: Gtk.ColumnView = builder.get_object("enumerations-list")
@@ -134,22 +134,15 @@ class EnumerationPage(PropertyPageBase):
         ):
             column.set_factory(factory)
 
-        self.model = enumeration_model(self.subject, self.event_manager)
-        selection = Gtk.SingleSelection.new(self.model)
-        column_view.set_model(selection)
+        def on_enumerations_changed(event):
+            update_enumeration_model(enumerations, self.subject, self.event_manager)
 
-        if self.watcher:
-            self.watcher.watch("ownedLiteral", self.on_enumerations_changed)
+        watcher = self.subject.watcher()
+        watcher.watch("ownedLiteral", on_enumerations_changed)
 
         return unsubscribe_all_on_destroy(
-            builder.get_object("enumerations-editor"), self.watcher
+            builder.get_object("enumerations-editor"), watcher
         )
-
-    def on_enumerations_changed(self, event):
-        update_enumeration_model(self.model, self.subject, self.event_manager)
-
-    def on_enumerations_info_clicked(self, image, event):
-        self.info.set_visible(True)
 
 
 class ShowEnumerationBinding(GObject.Object):
