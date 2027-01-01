@@ -6,6 +6,7 @@ from gaphor.abc import ActionProvider, TreeItem, TreeModel
 from gaphor.action import action
 from gaphor.core import event_handler
 from gaphor.core.modeling import Base, Diagram
+from gaphor.diagram.copypaste import duplicate_diagram
 from gaphor.diagram.deletable import deletable
 from gaphor.diagram.event import DiagramOpened, DiagramSelectionChanged
 from gaphor.diagram.group import Root, RootType, change_owner, owner
@@ -210,6 +211,18 @@ class ModelBrowser(UIComponent, ActionProvider):
                 return
         self.select_element(diagram)
         self.event_manager.handle(DiagramOpened(diagram))
+        self.tree_view_rename_selected()
+
+    @action(name="selection.duplicate")
+    def tree_view_duplicate_diagram(self):
+        diagram = self.get_selected_element()
+        if not isinstance(diagram, Diagram):
+            return
+
+        with Transaction(self.event_manager):
+            new_diagram = duplicate_diagram(diagram)
+        self.select_element(new_diagram)
+        self.event_manager.handle(DiagramOpened(new_diagram))
         self.tree_view_rename_selected()
 
     def element_type(self, id: str):
@@ -575,6 +588,8 @@ def popup_model(element, modeling_language):
         "selection.open",
     )
     part.append(gettext("_Rename"), "selection.rename")
+    if isinstance(element, Diagram):
+        part.append(gettext("D_uplicate"), "selection.duplicate")
     model.append_section(None, part)
 
     part = Gio.Menu.new()

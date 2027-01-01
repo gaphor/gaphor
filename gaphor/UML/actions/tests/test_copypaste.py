@@ -1,4 +1,10 @@
-from gaphor.diagram.copypaste import copy_full, paste_full, paste_link
+from gaphor.diagram.copypaste import (
+    copy_full,
+    duplicate_diagram,
+    paste_full,
+    paste_link,
+)
+from gaphor.diagram.tests.fixtures import connect, get_connected
 from gaphor.UML import (
     Activity,
     ActivityParameterNode,
@@ -9,6 +15,7 @@ from gaphor.UML import (
     Parameter,
 )
 from gaphor.UML.actions.activity import ActivityItem
+from gaphor.UML.actions.flow import ObjectFlowItem
 
 
 def test_shallow_copy_activity_with_parameter(diagram, element_factory):
@@ -64,6 +71,30 @@ def test_do_not_copy_activity_parameter_node(diagram, element_factory):
 
     assert activity_item.children
     assert not copy_data.elements
+
+
+def test_duplicate_diagram_with_activity_parameter_node(diagram, element_factory):
+    activity_item = diagram.create(
+        ActivityItem, subject=element_factory.create(Activity)
+    )
+    node = element_factory.create(ActivityParameterNode)
+    activity_item.subject.node = node
+    node.parameter = element_factory.create(Parameter)
+    (node_item,) = activity_item.children
+    node_item.matrix.translate(0, 30)
+    flow_item = diagram.create(ObjectFlowItem)
+    connect(flow_item, flow_item.head, node_item)
+    diagram.update(set(diagram.ownedPresentation))
+
+    new_diagram = duplicate_diagram(diagram)
+    new_activity_item = next(new_diagram.select(ActivityItem))
+    new_flow_item = next(new_diagram.select(ObjectFlowItem))
+    (new_node_item,) = new_activity_item.children
+
+    assert len(new_diagram.ownedPresentation) == 3
+    assert new_node_item.subject is node
+    assert new_node_item.matrix.tuple() == node_item.matrix.tuple()
+    assert get_connected(new_flow_item, new_flow_item.head) is new_node_item
 
 
 def test_copy_pin(diagram, element_factory):

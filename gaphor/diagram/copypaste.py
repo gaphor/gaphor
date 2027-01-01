@@ -7,6 +7,8 @@ The `paste_link()` function will resolve those values and place instances of
 them on the diagram using the same defining element.
 The `paste_full()` function is similar, but it creates new defining elements
 for the elements being pasted.
+The `duplicate_diagram()` function creates a new diagram with the same items,
+using the same defining elements, as an existing diagram.
 
 The `copy()` dispatch function is an iterator that returns a copy of the element
 and optionally any related elements. E.g. a Presentation element is likely
@@ -27,7 +29,7 @@ from typing import NamedTuple
 
 from gaphor.core.modeling import Base, Diagram, Id, Presentation
 from gaphor.core.modeling.collection import collection
-from gaphor.diagram.group import owner, owns
+from gaphor.diagram.group import change_owner, owner, owns
 
 Opaque = object
 
@@ -69,6 +71,53 @@ def paste_link(copy_data: Opaque, diagram: Diagram) -> set[Presentation]:
 
 def paste_full(copy_data: Opaque, diagram: Diagram) -> set[Presentation]:
     return _paste(copy_data, diagram, full=True)
+
+
+def duplicate_diagram(diagram: Diagram) -> Diagram:
+    """Create a new diagram with the same content as ``diagram``.
+
+    The items on the new diagram have the same subjects as the items
+    on the original diagram: no new model elements are created.
+    """
+    model = diagram.model
+    new_diagram = model.create(type(diagram))
+
+    def copy_attribute(name, value):
+        if not isinstance(value, Base | collection):
+            new_diagram.load(name, value)
+
+    diagram.save(copy_attribute)
+
+    parent = owner(diagram)
+    if isinstance(parent, Base):
+        change_owner(parent, new_diagram)
+
+    # Like loading a model: first create all items, so they can refer
+    # to each other, then load their state.
+    items = list(diagram.ownedPresentation)
+    new_items: dict[Id, Presentation] = {
+        item.id: new_diagram.create(type(item)) for item in items
+    }
+    for item in items:
+        if item.parent:
+            new_items[item.id].parent = new_items[item.parent.id]
+
+    def lookup(ref: Id) -> Base | None:
+        return new_items[ref] if ref in new_items else model.lookup(ref)
+
+    # Load children before their parent: an item may create child items for
+    # its subject, such as the parameter nodes of an activity, if it has none.
+    for item in reversed(items):
+        new_item = new_items[item.id]
+        data = copy_base_data(item, blacklist=["diagram", "parent", "children"])
+        for name, ser in data.items():
+            for value in deserialize(ser, lookup):
+                new_item.load(name, value)
+
+    for new_item in new_items.values():
+        new_item.postload()
+
+    return new_diagram
 
 
 @singledispatch

@@ -5,7 +5,9 @@ from gi.repository import Gio, GObject
 
 from gaphor import UML
 from gaphor.abc import ModelingLanguage
+from gaphor.core import event_handler
 from gaphor.core.modeling import Base, Diagram, ModelReady
+from gaphor.diagram.event import DiagramOpened
 from gaphor.i18n import gettext
 from gaphor.services.componentregistry import ComponentRegistry
 from gaphor.services.modelinglanguage import ModelingLanguageService
@@ -15,8 +17,10 @@ from gaphor.ui.modelbrowser import (
     SearchEngine,
     get_first_selected_item,
     list_item_drop_drop,
+    popup_model,
 )
 from gaphor.UML import recipes
+from gaphor.UML.classes import ClassItem
 from gaphor.UML.treemodel import TreeModel as UMLTreeModel
 
 
@@ -238,6 +242,73 @@ def test_create_diagram(model_browser, element_factory):
     diagram = next(element_factory.select(Diagram))
 
     assert diagram.diagramType == "cls"
+
+
+def test_duplicate_diagram(model_browser, element_factory):
+    package = element_factory.create(UML.Package)
+    diagram = element_factory.create(UML.ClassDiagram)
+    diagram.name = "Overview"
+    diagram.element = package
+    class_ = element_factory.create(UML.Class)
+    diagram.create(ClassItem, subject=class_)
+    model_browser.select_element(diagram)
+
+    activated = model_browser.tree_view.activate_action("selection.duplicate")
+
+    new_diagram = next(d for d in element_factory.select(Diagram) if d is not diagram)
+    (new_item,) = new_diagram.ownedPresentation
+
+    assert activated
+    assert new_diagram.name == "Overview"
+    assert new_diagram.element is package
+    assert new_item.subject is class_
+    assert element_factory.lselect(UML.Class) == [class_]
+    assert model_browser.get_selected_element() is new_diagram
+
+
+def test_duplicate_diagram_opens_the_new_diagram(
+    model_browser, element_factory, event_manager
+):
+    diagram = element_factory.create(UML.Diagram)
+    model_browser.select_element(diagram)
+    opened = []
+
+    @event_handler(DiagramOpened)
+    def on_diagram_opened(event):
+        opened.append(event.diagram)
+
+    event_manager.subscribe(on_diagram_opened)
+
+    model_browser.tree_view_duplicate_diagram()
+
+    assert len(opened) == 1
+    assert opened[0] is not diagram
+    assert opened[0] in element_factory.select(Diagram)
+
+
+def test_duplicate_only_applies_to_diagrams(model_browser, element_factory):
+    class_ = element_factory.create(UML.Class)
+    model_browser.select_element(class_)
+
+    model_browser.tree_view_duplicate_diagram()
+
+    assert element_factory.lselect() == [class_]
+
+
+def test_popup_menu_has_duplicate_for_diagrams_only(element_factory, modeling_language):
+    def actions(element):
+        menu = popup_model(element, modeling_language)
+        return [
+            section.get_item_attribute_value(n, "action").get_string()
+            for section in (
+                menu.get_item_link(s, "section") for s in range(menu.get_n_items())
+            )
+            for n in range(section.get_n_items())
+            if section.get_item_attribute_value(n, "action")
+        ]
+
+    assert "selection.duplicate" in actions(element_factory.create(UML.Diagram))
+    assert "selection.duplicate" not in actions(element_factory.create(UML.Class))
 
 
 def test_delete_element(model_browser, element_factory):
