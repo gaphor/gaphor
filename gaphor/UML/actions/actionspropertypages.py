@@ -1,15 +1,13 @@
 import math
 
-from gi.repository import Gio
+from gi.repository import Gio, GObject
 
 from gaphor import UML
 from gaphor.diagram.propertypages import (
     LabelValue,
     PropertyPageBase,
     PropertyPages,
-    handler_blocking,
     new_resource_builder,
-    unsubscribe_all_on_destroy,
 )
 from gaphor.transaction import Transaction
 from gaphor.UML import recipes
@@ -278,6 +276,37 @@ class JoinNodePropertyPage(PropertyPageBase):
                 self.subject.joinSpec = joinSpec
 
 
+class FlowPropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject and subject.watcher()
+        self.watcher.watch("guard", lambda *_: self.notify("guard"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def guard(self) -> str:
+        if self.subject.guard:
+            return self.subject.guard.value or ""
+        return ""
+
+    @guard.setter  # type: ignore[no-redef]
+    def guard(self, value: str):
+        value = value.strip()
+        with Transaction(self.event_manager, context="editing"):
+            if (
+                self.subject.guard is None
+                or UML.recipes.get_literal_value_as_string(self.subject.guard) != value
+            ):
+                guard = self.subject.model.create(UML.LiteralString)
+                guard.value = value
+                guard.activityEdge = self.subject
+                self.subject.guard = guard
+
+
 @PropertyPages.register(UML.ControlFlow)
 @PropertyPages.register(UML.ObjectFlow)
 class FlowPropertyPageAbstract(PropertyPageBase):
@@ -300,34 +329,10 @@ class FlowPropertyPageAbstract(PropertyPageBase):
 
         builder = new_builder(
             "transition-editor",
+            binding=FlowPropertyBinding(self.subject, self.event_manager),
         )
 
-        guard = builder.get_object("guard")
-        guard.set_text(subject.guard and str(subject.guard.value) or "")  # type: ignore[attr-defined]
-
-        @handler_blocking(guard, "changed", self._on_guard_change)
-        def handler(event):
-            v = event.new_value.value
-            if v != guard.get_text():
-                guard.set_text(v or "")
-
-        self.watcher.watch("guard", handler)
-
-        return unsubscribe_all_on_destroy(
-            builder.get_object("transition-editor"), self.watcher
-        )
-
-    def _on_guard_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            if (
-                self.subject.guard is None
-                or UML.recipes.get_literal_value_as_string(self.subject.guard) != value
-            ):
-                guard = self.subject.model.create(UML.LiteralString)
-                guard.value = value
-                guard.activityEdge = self.subject
-                self.subject.guard = guard
+        return builder.get_object("transition-editor")
 
 
 @PropertyPages.register(UML.Pin)

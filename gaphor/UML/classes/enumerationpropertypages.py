@@ -152,6 +152,29 @@ class EnumerationPage(PropertyPageBase):
         self.info.set_visible(True)
 
 
+class ShowEnumerationBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch(
+            "show_enumerations", lambda *_: self.notify("show-enumerations")
+        )
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def show_enumerations(self) -> bool:
+        return self.item.show_enumerations
+
+    @show_enumerations.setter  # type: ignore[no-redef]
+    def show_enumerations(self, show_enumerations: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_enumerations = show_enumerations
+
+
 @PropertyPages.register(EnumerationItem)
 class ShowEnumerationPage(PropertyPageBase):
     """An editor for enumeration literals for an enumeration."""
@@ -169,13 +192,8 @@ class ShowEnumerationPage(PropertyPageBase):
 
         builder = new_builder(
             "show-enumerations-editor",
-            signals={
-                "show-enumerations-changed": (self.on_show_enumerations_changed,),
-            },
+            binding=ShowEnumerationBinding(self.item, self.event_manager),
         )
-
-        show_enumerations = builder.get_object("show-enumerations")
-        show_enumerations.set_active(self.item.show_enumerations)
 
         return builder.get_object("show-enumerations-editor")
 

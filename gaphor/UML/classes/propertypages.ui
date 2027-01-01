@@ -383,7 +383,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         <child>
           <object class="GtkSwitch" id="show-attributes">
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="show-attributes-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="show-attributes"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -673,7 +674,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         <child>
           <object class="GtkSwitch" id="show-operations">
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="show-operations-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="show-operations"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -774,7 +776,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
           <object class="GtkSwitch" id="show-enumerations">
             <property name="halign">center</property>
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="show-enumerations-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="show-enumerations"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>

@@ -296,6 +296,8 @@
     <child>
       <object class="GtkEntry" id="guard">
         <property name="focusable">1</property>
+        <property name="text" bind-source="binding" bind-property="guard"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>

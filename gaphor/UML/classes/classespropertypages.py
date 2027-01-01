@@ -316,6 +316,27 @@ class AttributesPage(PropertyPageBase):
         self.info.set_visible(True)
 
 
+class ShowAttributesBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("show_attributes", lambda *_: self.notify("show-attributes"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def show_attributes(self) -> bool:
+        return self.item.show_attributes
+
+    @show_attributes.setter  # type: ignore[no-redef]
+    def show_attributes(self, show_attributes: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_attributes = show_attributes
+
+
 @PropertyPages.register(DataTypeItem)
 @PropertyPages.register(ClassItem)
 @PropertyPages.register(EnumerationItem)
@@ -335,19 +356,10 @@ class ShowAttributesPage(PropertyPageBase):
 
         builder = new_builder(
             "show-attributes-editor",
-            signals={
-                "show-attributes-changed": (self.on_show_attributes_changed,),
-            },
+            binding=ShowAttributesBinding(self.item, self.event_manager),
         )
 
-        show_attributes = builder.get_object("show-attributes")
-        show_attributes.set_active(self.item.show_attributes)
-
         return builder.get_object("show-attributes-editor")
-
-    def on_show_attributes_changed(self, button, gparam):
-        with Transaction(self.event_manager):
-            self.item.show_attributes = button.get_active()
 
 
 class OperationView(GObject.Object):
@@ -508,6 +520,27 @@ class OperationsPage(PropertyPageBase):
         self.info.set_visible(True)
 
 
+class ShowOperationsBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("show_operations", lambda *_: self.notify("show-operations"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def show_operations(self) -> bool:
+        return self.item.show_operations
+
+    @show_operations.setter  # type: ignore[no-redef]
+    def show_operations(self, show_operations: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_operations = show_operations
+
+
 @PropertyPages.register(DataTypeItem)
 @PropertyPages.register(EnumerationItem)
 @PropertyPages.register(ClassItem)
@@ -526,19 +559,10 @@ class ShowOperationsPage(PropertyPageBase):
 
         builder = new_builder(
             "show-operations-editor",
-            signals={
-                "show-operations-changed": (self.on_show_operations_changed,),
-            },
+            binding=ShowOperationsBinding(self.item, self.event_manager),
         )
 
-        show_operations = builder.get_object("show-operations")
-        show_operations.set_active(self.item.show_operations)
-
         return builder.get_object("show-operations-editor")
-
-    def on_show_operations_changed(self, button, gparam):
-        with Transaction(self.event_manager):
-            self.item.show_operations = button.get_active()
 
 
 @PropertyPages.register(UML.Component)
