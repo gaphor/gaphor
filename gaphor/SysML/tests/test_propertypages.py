@@ -36,8 +36,8 @@ def test_requirement_property_page_id(element_factory, event_manager):
     property_page = RequirementPropertyPage(subject, event_manager)
 
     widget = property_page.construct()
-    requirement_id = find(widget, "requirement-id")
-    requirement_id.set_text("test")
+    external_id = find(widget, "external-id")
+    external_id.set_text("test")
 
     assert subject.externalId == "test"
 

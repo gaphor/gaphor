@@ -137,20 +137,6 @@ def help_link(builder, help_widget, popover):
     help.add_controller(click_handler)
 
 
-def handler_blocking(widget, event_name, widget_handler):
-    changed_id = widget.connect(event_name, widget_handler)
-
-    def handler_wrapper(func):
-        def _handler(event):
-            widget.handler_block(changed_id)
-            func(event)
-            widget.handler_unblock(changed_id)
-
-        return _handler
-
-    return handler_wrapper
-
-
 def _do_unparent(widget, _pspec, watcher):
     if not widget.props.parent:
         watcher.unsubscribe_all()

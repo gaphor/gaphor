@@ -101,7 +101,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="show-parts">
-            <signal name="notify::active" handler="show-parts-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="show-parts"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -117,7 +118,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="show-references">
-            <signal name="notify::active" handler="show-references-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-references"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -133,7 +135,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="show-values">
-            <signal name="notify::active" handler="show-values-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-values"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -165,7 +168,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="show-values">
-            <signal name="notify::active" handler="show-values-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-values"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -198,7 +202,8 @@
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="aggregation-changed" swapped="no" />
+        <property name="selected" bind-source="binding" bind-property="aggregation"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -206,12 +211,10 @@
     </style>
   </object>
 
-  <object class="GtkTextBuffer" id="requirement-text-buffer" />
-
   <object class="GtkBox" id="requirement-editor">
     <property name="orientation">vertical</property>
     <child>
-      <object class="GtkLabel" id="label1">
+      <object class="GtkLabel">
         <property name="label" translatable="yes">Id</property>
         <property name="xalign">0</property>
         <style>
@@ -220,12 +223,13 @@
       </object>
     </child>
     <child>
-      <object class="GtkEntry" id="requirement-id">
-        <signal name="changed" handler="requirement-id-changed" swapped="no" />
+      <object class="GtkEntry" id="external-id">
+        <property name="text" bind-source="binding" bind-property="external-id"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
-      <object class="GtkLabel" id="label2">
+      <object class="GtkLabel">
         <property name="label" translatable="yes">Text</property>
         <property name="xalign">0</property>
         <style>
@@ -238,7 +242,12 @@
         <child>
           <object class="GtkTextView" id="requirement-text">
             <property name="wrap_mode">word</property>
-            <property name="buffer">requirement-text-buffer</property>
+            <property name="buffer">
+              <object class="GtkTextBuffer">
+                <property name="text" bind-source="binding" bind-property="text"
+                          bind-flags="bidirectional|sync-create"/>
+              </object>
+            </property>
             <property name="height-request">96</property>
           </object>
         </child>
@@ -262,7 +271,8 @@
         </child>
         <child>
           <object class="GtkSwitch" id="show-requirement-text">
-            <signal name="notify::active" handler="show-requirement-text-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="show-text"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
