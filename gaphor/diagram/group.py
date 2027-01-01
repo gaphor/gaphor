@@ -7,6 +7,7 @@ These concepts are mostly used in the ownership module (`change_owner`)
 from __future__ import annotations
 
 import itertools
+import logging
 from collections.abc import Callable, Iterator
 from enum import Enum
 from functools import singledispatch
@@ -17,6 +18,8 @@ from generic.multidispatch import FunctionDispatcher, multidispatch
 from gaphor.core.modeling import Base, Diagram, Presentation
 
 T = TypeVar("T", bound=Base)
+
+log = logging.getLogger(__name__)
 
 
 def self_and_owners(element: Base | RootType | None) -> Iterator[Base]:
@@ -42,6 +45,11 @@ def owner_of_type[T](element: Base | None, owner_type: type[T]) -> T | None:
 
 def change_owner(new_parent: Base | None, element: Base) -> bool:
     if new_parent and element.model is not new_parent.model:
+        log.debug(
+            "Can't change owner: wrong parent model for parent %s and element %s",
+            new_parent,
+            element,
+        )
         return False
 
     o = owner(element)
@@ -50,20 +58,31 @@ def change_owner(new_parent: Base | None, element: Base) -> bool:
 
     if new_parent and o is new_parent:
         # idempotency
+        log.debug("No need to change owner: parent already set for element %s", element)
         return True
 
     if new_parent and element in self_and_owners(new_parent):
+        log.debug(
+            "Can't change owner: element %s is an owner of %s", element, new_parent
+        )
         return False
 
     if new_parent is None and isinstance(o, Base):
+        log.debug("Change owner: change parent to None for element %s", element)
         return ungroup(o, element)  # type: ignore[no-any-return]
 
     if not can_group(new_parent, element):
+        log.debug(
+            "Can't change owner: grouping now allowed for parent %s and element %s",
+            new_parent,
+            element,
+        )
         return False
 
     if isinstance(o, Base):
         ungroup(o, element)
 
+    log.debug("Change owner: grouping parent %s and element %s", new_parent, element)
     return group(new_parent, element)  # type: ignore[no-any-return]
 
 

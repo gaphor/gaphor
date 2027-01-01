@@ -6,6 +6,7 @@ from gaphor.abc import ActionProvider, TreeItem, TreeModel
 from gaphor.action import action
 from gaphor.core import event_handler
 from gaphor.core.modeling import Base, Diagram
+from gaphor.diagram.copypaste import copy_full, paste_link
 from gaphor.diagram.deletable import deletable
 from gaphor.diagram.event import DiagramOpened, DiagramSelectionChanged
 from gaphor.diagram.group import Root, RootType, change_owner, owner
@@ -183,6 +184,32 @@ class ModelBrowser(UIComponent, ActionProvider):
     def tree_view_show_in_diagram(self, diagram_id: str) -> None:
         element = self.element_factory.lookup(diagram_id)
         self.event_manager.handle(DiagramOpened(element))
+
+    @action(name="selection.duplicate-diagram")
+    def tree_view_duplicate_diagram(self):
+        diagram = self.get_selected_element()
+        if not isinstance(diagram, Diagram):
+            return
+
+        copy_buffer = copy_full(diagram.ownedPresentation, self.element_factory.lookup)
+        with Transaction(self.event_manager):
+            new_diagram: Diagram = self.element_factory.create(type(diagram))
+            # new_diagram.name = diagram.gettext("Copy of {name}").format(name=diagram.name)
+            new_diagram.name = diagram.name
+            o = owner(diagram)
+            if not change_owner(None if o is Root else o, new_diagram):
+                self.event_manager.handle(
+                    Notification(
+                        gettext("Can't set owner {parent} for diagram {name}").format(
+                            parent=o, name=new_diagram.name
+                        )
+                    )
+                )
+            paste_link(copy_buffer, new_diagram)
+
+        self.select_element(new_diagram)
+        self.event_manager.handle(DiagramOpened(new_diagram))
+        self.tree_view_rename_selected()
 
     @action(name="selection.rename", shortcut="F2")
     def tree_view_rename_selected(self):
@@ -575,6 +602,9 @@ def popup_model(element, modeling_language):
         "selection.open",
     )
     part.append(gettext("_Rename"), "selection.rename")
+    if isinstance(element, Diagram):
+        part.append(gettext("D_uplicate Diagram"), "selection.duplicate-diagram")
+
     model.append_section(None, part)
 
     part = Gio.Menu.new()
