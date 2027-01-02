@@ -225,8 +225,9 @@ class ForkNodeItem(Named, Presentation[UML.ForkNode], HandlePositionUpdate):
                 Text(
                     text=lambda: (
                         isinstance(self.subject, UML.JoinNode)
-                        and self.subject.joinSpec not in (None, DEFAULT_JOIN_SPEC)
-                        and f"{{ joinSpec = {self.subject.joinSpec} }}"
+                        and isinstance(self.subject.joinSpec, UML.LiteralString)
+                        and self.subject.joinSpec.value not in (None, DEFAULT_JOIN_SPEC)
+                        and f"{{ joinSpec = {self.subject.joinSpec.value} }}"
                         or ""
                     )
                 ),
@@ -235,7 +236,7 @@ class ForkNodeItem(Named, Presentation[UML.ForkNode], HandlePositionUpdate):
 
         self.watch("subject[NamedElement].name")
         self.watch("subject[Element].appliedStereotype.classifier.name")
-        self.watch("subject[JoinNode].joinSpec")
+        self.watch("subject[JoinNode].joinSpec[LiteralString].value")
 
         diagram.connections.add_constraint(self, constraint(vertical=(h1.pos, h2.pos)))
         diagram.connections.add_constraint(

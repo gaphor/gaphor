@@ -1,10 +1,9 @@
 import math
 
-from gi.repository import Gio, GObject
+from gi.repository import GObject
 
 from gaphor import UML
 from gaphor.diagram.propertypages import (
-    LabelValue,
     PropertyPageBase,
     PropertyPages,
     new_resource_builder,
@@ -13,51 +12,36 @@ from gaphor.transaction import Transaction
 from gaphor.UML import recipes
 from gaphor.UML.actions.activitynodes import DecisionNodeItem, ForkNodeItem
 from gaphor.UML.actions.objectnode import ObjectNodeItem
+from gaphor.UML.propertypages import list_of_classifiers
 
 new_builder = new_resource_builder("gaphor.UML.actions")
 
 
-@PropertyPages.register(UML.ObjectNode)
-class ObjectNodePropertyPage(PropertyPageBase):
-    order = 15
-
+class ObjectNodePropertyBinding(GObject.Object):
     ORDERING_VALUES = ["unordered", "ordered", "LIFO", "FIFO"]
 
-    def __init__(self, subject: UML.ObjectNode, event_manager):
+    def __init__(self, subject, event_manager):
+        super().__init__()
         self.subject = subject
         self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("upperBound", lambda *_: self.notify("upper-bound"))
+        self.watcher.watch("ordering", lambda *_: self.notify("ordering"))
 
-    def construct(self):
-        subject = self.subject
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
 
-        if not subject or isinstance(subject, UML.ActivityParameterNode):
-            return
+    @GObject.Property(type=str)
+    def upper_bound(self) -> str:
+        if self.subject.upperBound:
+            text = UML.recipes.get_literal_value_as_string(self.subject.upperBound)
+            if isinstance(text, str):
+                return text
+        return ""
 
-        builder = new_builder(
-            "object-node-editor",
-            signals={
-                "upper-bound-changed": (self._on_upper_bound_change,),
-                "ordering-changed": (self._on_ordering_change,),
-            },
-        )
-
-        upper_bound = builder.get_object("upper-bound")
-        upperBoundText = ""
-        if subject.upperBound:
-            raw_upper_bound_text = UML.recipes.get_literal_value_as_string(
-                subject.upperBound
-            )
-            if isinstance(raw_upper_bound_text, str):
-                upperBoundText = raw_upper_bound_text
-        upper_bound.set_text(upperBoundText)
-
-        ordering = builder.get_object("ordering")
-        ordering.set_selected(self.ORDERING_VALUES.index(subject.ordering))
-
-        return builder.get_object("object-node-editor")
-
-    def _on_upper_bound_change(self, entry):
-        value = entry.get_text().strip()
+    @upper_bound.setter  # type: ignore[no-redef]
+    def upper_bound(self, value: str):
+        value = value.strip()
         with Transaction(self.event_manager, context="editing"):
             if value == "":
                 self.subject.upperBound = None
@@ -67,10 +51,57 @@ class ObjectNodePropertyPage(PropertyPageBase):
                 upperBound.objectNode = self.subject
                 self.subject.upperBound = upperBound
 
-    def _on_ordering_change(self, dropdown, _pspec):
-        value = self.ORDERING_VALUES[dropdown.get_selected()]
-        with Transaction(self.event_manager):
-            self.subject.ordering = value
+    @GObject.Property(type=int)
+    def ordering(self) -> int:
+        return self.ORDERING_VALUES.index(self.subject.ordering)
+
+    @ordering.setter  # type: ignore[no-redef]
+    def ordering(self, selected: int):
+        with Transaction(self.event_manager, context="editing"):
+            self.subject.ordering = self.ORDERING_VALUES[selected]
+
+
+@PropertyPages.register(UML.ObjectNode)
+class ObjectNodePropertyPage(PropertyPageBase):
+    order = 15
+
+    def __init__(self, subject: UML.ObjectNode, event_manager):
+        self.subject = subject
+        self.event_manager = event_manager
+
+    def construct(self):
+        subject = self.subject
+
+        if not subject or isinstance(subject, (UML.ActivityParameterNode, UML.Pin)):
+            return
+
+        builder = new_builder(
+            "object-node-editor",
+            binding=ObjectNodePropertyBinding(subject, self.event_manager),
+        )
+
+        return builder.get_object("object-node-editor")
+
+
+class ShowObjectNodePropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("show_ordering", lambda *_: self.notify("show-ordering"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def show_ordering(self) -> bool:
+        return self.item.show_ordering
+
+    @show_ordering.setter  # type: ignore[no-redef]
+    def show_ordering(self, show_ordering: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_ordering = show_ordering
 
 
 @PropertyPages.register(ObjectNodeItem)
@@ -82,26 +113,36 @@ class ShowObjectNodePropertyPage(PropertyPageBase):
         self.event_manager = event_manager
 
     def construct(self):
-        subject = self.item.subject
-
-        if not subject:
+        if not self.item.subject:
             return
 
         builder = new_builder(
             "show-object-node-editor",
-            signals={
-                "show-ordering-changed": (self._on_ordering_show_change,),
-            },
+            binding=ShowObjectNodePropertyBinding(self.item, self.event_manager),
         )
-
-        show_ordering = builder.get_object("show-ordering")
-        show_ordering.set_active(self.item.show_ordering)
 
         return builder.get_object("show-object-node-editor")
 
-    def _on_ordering_show_change(self, button, gparam):
-        with Transaction(self.event_manager):
-            self.item.show_ordering = button.get_active()
+
+class ValueSpecificationActionPropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("value", lambda *_: self.notify("value"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def value(self) -> str:
+        return self.subject.value or ""
+
+    @value.setter  # type: ignore[no-redef]
+    def value(self, value: str):
+        with Transaction(self.event_manager, context="editing"):
+            self.subject.value = value
 
 
 @PropertyPages.register(UML.ValueSpecificationAction)
@@ -113,18 +154,47 @@ class ValueSpecificationActionPropertyPage(PropertyPageBase):
         self.event_manager = event_manager
 
     def construct(self):
-        builder = new_builder("value-specifiation-action-editor")
-
-        value = builder.get_object("value")
-        value.set_text(self.subject.value or "")
-        value.connect("changed", self._on_value_change)
+        builder = new_builder(
+            "value-specifiation-action-editor",
+            binding=ValueSpecificationActionPropertyBinding(
+                self.subject, self.event_manager
+            ),
+        )
 
         return builder.get_object("value-specifiation-action-editor")
 
-    def _on_value_change(self, entry):
+
+class CallBehaviorActionPropertyBinding(GObject.Object):
+    def __init__(self, subject, behaviors, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.behaviors = behaviors
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("behavior", lambda *_: self.notify("behavior"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=int)
+    def behavior(self) -> int:
+        if not self.subject.behavior:
+            return 0
+        return next(
+            n
+            for n, lv in enumerate(self.behaviors)
+            if lv.value == self.subject.behavior.id
+        )
+
+    @behavior.setter  # type: ignore[no-redef]
+    def behavior(self, selected: int):
         with Transaction(self.event_manager, context="editing"):
-            value = entry.get_text()
-            self.subject.value = value
+            if id := self.behaviors[selected].value:
+                element = self.subject.model.lookup(id)
+                assert isinstance(element, UML.Behavior)
+                self.subject.behavior = element
+            else:
+                del self.subject.behavior
 
 
 @PropertyPages.register(UML.CallBehaviorAction)
@@ -136,45 +206,42 @@ class CallBehaviorActionPropertyPage(PropertyPageBase):
         self.event_manager = event_manager
 
     def construct(self):
-        builder = new_builder("call-action-editor")
+        behaviors = list_of_classifiers(self.subject.model, UML.Behavior)
 
-        dropdown = builder.get_object("behavior")
-        options = self._behavior_options()
-        dropdown.set_model(options)
-
-        if self.subject.behavior:
-            dropdown.set_selected(
-                next(
-                    n
-                    for n, lv in enumerate(options)
-                    if lv.value == self.subject.behavior.id
-                )
-            )
-
-        dropdown.connect("notify::selected", self._on_behavior_changed)
+        builder = new_builder(
+            "call-action-editor",
+            binding={
+                "binding": CallBehaviorActionPropertyBinding(
+                    self.subject, behaviors, self.event_manager
+                ),
+                "behaviors": behaviors,
+            },
+        )
 
         return builder.get_object("call-action-editor")
 
-    def _behavior_options(self):
-        options = Gio.ListStore.new(LabelValue)
-        options.append(LabelValue("", None))
 
-        for c in sorted(
-            (c for c in self.subject.model.select(UML.Behavior) if c.name),
-            key=lambda c: c.name or "",
-        ):
-            options.append(LabelValue(c.name, c.id))
+class DecisionNodePropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch(
+            "show_underlying_type", lambda *_: self.notify("show-underlying-type")
+        )
 
-        return options
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
 
-    def _on_behavior_changed(self, dropdown, _pspec):
-        with Transaction(self.event_manager):
-            if id := dropdown.get_selected_item().value:
-                element = self.subject.model.lookup(id)
-                assert isinstance(element, UML.Behavior)
-                self.subject.behavior = element
-            else:
-                del self.subject.behavior
+    @GObject.Property(type=bool, default=False)
+    def show_underlying_type(self) -> bool:
+        return self.item.show_underlying_type
+
+    @show_underlying_type.setter  # type: ignore[no-redef]
+    def show_underlying_type(self, show_underlying_type: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_underlying_type = show_underlying_type
 
 
 @PropertyPages.register(DecisionNodeItem)
@@ -188,17 +255,31 @@ class DecisionNodePropertyPage(PropertyPageBase):
     def construct(self):
         builder = new_builder(
             "decision-node-editor",
-            signals={"show-type-changed": (self._on_show_type_change,)},
+            binding=DecisionNodePropertyBinding(self.item, self.event_manager),
         )
-
-        show_type = builder.get_object("show-type")
-        show_type.set_active(self.item.show_underlying_type)
 
         return builder.get_object("decision-node-editor")
 
-    def _on_show_type_change(self, button, gparam):
+
+class ForkNodePropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+
+    @GObject.Property(type=bool, default=False)
+    def horizontal(self) -> bool:
+        return self.item.matrix[2] != 0
+
+    @horizontal.setter  # type: ignore[no-redef]
+    def horizontal(self, active: bool):
+        horizontal = self.horizontal
         with Transaction(self.event_manager):
-            self.item.show_underlying_type = button.get_active()
+            if active and not horizontal:
+                self.item.matrix.rotate(math.pi / 2)
+            elif not active and horizontal:
+                self.item.matrix.rotate(-math.pi / 2)
+            self.item.request_update()
 
 
 @PropertyPages.register(ForkNodeItem)
@@ -206,32 +287,39 @@ class ForkNodePropertyPage(PropertyPageBase):
     order = 20
 
     def __init__(self, item, event_manager):
-        self.item = item
-        self.event_manager = event_manager
+        self.binding = ForkNodePropertyBinding(item, event_manager)
 
     def construct(self):
-        builder = new_builder(
-            "fork-node-editor",
-            signals={"horizontal-changed": (self._on_horizontal_change,)},
-        )
-
-        horizontal = builder.get_object("horizontal")
-        horizontal.set_active(self.is_horizontal())
+        builder = new_builder("fork-node-editor", binding=self.binding)
 
         return builder.get_object("fork-node-editor")
 
-    def is_horizontal(self):
-        return self.item.matrix[2] != 0
 
-    def _on_horizontal_change(self, button, gparam):
-        active = button.get_active()
-        horizontal = self.is_horizontal()
-        with Transaction(self.event_manager):
-            if active and not horizontal:
-                self.item.matrix.rotate(math.pi / 2)
-            elif not active and horizontal:
-                self.item.matrix.rotate(-math.pi / 2)
-            self.item.request_update()
+class JoinNodePropertyBinding(GObject.Object):
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("joinSpec", lambda *_: self.notify("join-spec"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=str)
+    def join_spec(self) -> str:
+        return UML.recipes.get_literal_value_as_string(self.subject.joinSpec) or ""
+
+    @join_spec.setter  # type: ignore[no-redef]
+    def join_spec(self, value: str):
+        value = value.strip()
+        with Transaction(self.event_manager, context="editing"):
+            if self.subject.joinSpec is None:
+                joinSpec = self.subject.model.create(UML.LiteralString)
+                self.subject.joinSpec = joinSpec
+
+            if UML.recipes.get_literal_value_as_string(self.subject.joinSpec) != value:
+                self.subject.joinSpec.value = value
 
 
 @PropertyPages.register(UML.JoinNode)
@@ -252,28 +340,10 @@ class JoinNodePropertyPage(PropertyPageBase):
 
         builder = new_builder(
             "join-node-editor",
-            signals={"join-spec-changed": (self._on_join_spec_change,)},
-        )
-
-        join_spec = builder.get_object("join-spec")
-        join_spec.set_text(
-            UML.recipes.get_literal_value_as_string(subject.joinSpec) or ""
+            binding=JoinNodePropertyBinding(subject, self.event_manager),
         )
 
         return builder.get_object("join-node-editor")
-
-    def _on_join_spec_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            if (
-                self.subject.joinSpec is None
-                or UML.recipes.get_literal_value_as_string(self.subject.joinSpec)
-                != value
-            ):
-                joinSpec = self.subject.model.create(UML.LiteralString)
-                joinSpec.value = value
-                joinSpec.joinNode = self.subject
-                self.subject.joinSpec = joinSpec
 
 
 class FlowPropertyBinding(GObject.Object):
@@ -297,14 +367,12 @@ class FlowPropertyBinding(GObject.Object):
     def guard(self, value: str):
         value = value.strip()
         with Transaction(self.event_manager, context="editing"):
-            if (
-                self.subject.guard is None
-                or UML.recipes.get_literal_value_as_string(self.subject.guard) != value
-            ):
+            if self.subject.guard is None:
                 guard = self.subject.model.create(UML.LiteralString)
-                guard.value = value
-                guard.activityEdge = self.subject
                 self.subject.guard = guard
+
+            if UML.recipes.get_literal_value_as_string(self.subject.guard) != value:
+                self.subject.guard.value = value
 
 
 @PropertyPages.register(UML.ControlFlow)
@@ -335,6 +403,59 @@ class FlowPropertyPageAbstract(PropertyPageBase):
         return builder.get_object("transition-editor")
 
 
+class PinPropertyBinding(GObject.Object):
+    def __init__(self, subject, classifiers, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.classifiers = classifiers
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("type", lambda *_: self.notify("pin-type"))
+        self.watcher.watch("lowerValue", lambda *_: self.notify("multiplicity-lower"))
+        self.watcher.watch("upperValue", lambda *_: self.notify("multiplicity-upper"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=int)
+    def pin_type(self) -> int:
+        if not self.subject.type:
+            return 0
+        return next(
+            n
+            for n, lv in enumerate(self.classifiers)
+            if lv.value == self.subject.type.id
+        )
+
+    @pin_type.setter  # type: ignore[no-redef]
+    def pin_type(self, selected: int):
+        with Transaction(self.event_manager, context="editing"):
+            if id := self.classifiers[selected].value:
+                element = self.subject.model.lookup(id)
+                assert isinstance(element, UML.Type)
+                self.subject.type = element
+            else:
+                del self.subject.type
+
+    @GObject.Property(type=str)
+    def multiplicity_lower(self) -> str:
+        return recipes.get_multiplicity_lower_value_as_string(self.subject) or ""
+
+    @multiplicity_lower.setter  # type: ignore[no-redef]
+    def multiplicity_lower(self, value: str):
+        with Transaction(self.event_manager, context="editing"):
+            recipes.set_multiplicity_lower_value(self.subject, value.strip())
+
+    @GObject.Property(type=str)
+    def multiplicity_upper(self) -> str:
+        return recipes.get_multiplicity_upper_value_as_string(self.subject) or ""
+
+    @multiplicity_upper.setter  # type: ignore[no-redef]
+    def multiplicity_upper(self, value: str):
+        with Transaction(self.event_manager, context="editing"):
+            recipes.set_multiplicity_upper_value(self.subject, value.strip())
+
+
 @PropertyPages.register(UML.Pin)
 class PinPropertyPage(PropertyPageBase):
     """Pin element editor."""
@@ -346,7 +467,6 @@ class PinPropertyPage(PropertyPageBase):
     def __init__(self, subject, event_manager):
         self.subject = subject
         self.event_manager = event_manager
-        self.watcher = subject and subject.watcher()
 
     def construct(self):
         subject = self.subject
@@ -354,65 +474,14 @@ class PinPropertyPage(PropertyPageBase):
         if not subject:
             return
 
+        classifiers = list_of_classifiers(subject.model, UML.Classifier)
+
         builder = new_builder(
             "pin-editor",
-            signals={
-                "multiplicity-lower-changed": (self._on_multiplicity_lower_change,),
-                "multiplicity-upper-changed": (self._on_multiplicity_upper_change,),
+            binding={
+                "binding": PinPropertyBinding(subject, classifiers, self.event_manager),
+                "classifiers": classifiers,
             },
         )
 
-        dropdown = builder.get_object("type")
-        model = self.list_of_classifiers(subject.model)
-        dropdown.set_model(model)
-
-        if subject.type:
-            dropdown.set_selected(
-                next(n for n, lv in enumerate(model) if lv.value == subject.type.id)
-            )
-
-        dropdown.connect("notify::selected", self._on_type_changed)
-
-        multiplicity_lower = builder.get_object("multiplicity-lower")
-        multiplicity_lower.set_text(
-            recipes.get_multiplicity_lower_value_as_string(subject) or ""
-        )
-
-        multiplicity_upper = builder.get_object("multiplicity-upper")
-        multiplicity_upper.set_text(
-            recipes.get_multiplicity_upper_value_as_string(subject) or ""
-        )
-
         return builder.get_object("pin-editor")
-
-    def list_of_classifiers(self, element_factory):
-        options = Gio.ListStore.new(LabelValue)
-        options.append(LabelValue("", None))
-
-        for c in sorted(
-            (c for c in element_factory.select(UML.Classifier) if c.name),
-            key=lambda c: c.name or "",
-        ):
-            options.append(LabelValue(c.name, c.id))
-
-        return options
-
-    def _on_type_changed(self, dropdown, _pspec):
-        subject = self.subject
-        with Transaction(self.event_manager):
-            if id := dropdown.get_selected_item().value:
-                element = subject.model.lookup(id)
-                assert isinstance(element, UML.Type)
-                subject.type = element
-            else:
-                del subject.type
-
-    def _on_multiplicity_lower_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            recipes.set_multiplicity_lower_value(self.subject, value)
-
-    def _on_multiplicity_upper_change(self, entry):
-        value = entry.get_text().strip()
-        with Transaction(self.event_manager, context="editing"):
-            recipes.set_multiplicity_upper_value(self.subject, value)
