@@ -1,64 +1,53 @@
+from gi.repository import GObject
+
 from gaphor import UML
 from gaphor.core.modeling import swap_element_type
-from gaphor.diagram.propertypages import (
-    PropertyPageBase,
-    PropertyPages,
-    unsubscribe_all_on_destroy,
-)
+from gaphor.diagram.propertypages import PropertyPageBase, PropertyPages
 from gaphor.transaction import Transaction
 from gaphor.UML.classes.classespropertypages import new_builder
 from gaphor.UML.classes.dependency import DependencyItem
+
+
+class DependencyPropertyBinding(GObject.Object):
+    def __init__(self, subject):
+        super().__init__()
+        self.subject = subject
+
+    @GObject.Property(type=str)
+    def head_type(self):
+        source = self.subject.source[0]
+        if source and isinstance(source, UML.NamedElement):
+            return ".".join(source.qualifiedName)
+        return ""
+
+    @GObject.Property(type=str)
+    def tail_type(self):
+        target = self.subject.target[0]
+        if target and isinstance(target, UML.NamedElement):
+            return ".".join(target.qualifiedName)
+        return ""
 
 
 @PropertyPages.register(UML.Dependency)
 class DependencyPropertyPage(PropertyPageBase):
     """Dependency editor."""
 
-    order = 5
+    order = 30
 
-    DEPENDENCIES = (
-        UML.Dependency,
-        UML.Usage,
-        UML.Realization,
-        UML.InterfaceRealization,
-    )
-
-    def __init__(self, subject: UML.Dependency, event_manager):
+    def __init__(self, subject: UML.Dependency):
         self.subject = subject
-        self.event_manager = event_manager
-        self.watcher = subject.watcher()
-        self.builder = new_builder(
-            "dependency-editor",
-            "dependency-size-group",
-        )
 
     def construct(self):
-        head = self.builder.get_object("head")
-        tail = self.builder.get_object("tail")
-        source = self.subject.source[0]
-        target = self.subject.target[0]
-        if source and isinstance(source, UML.NamedElement):
-            head.set_text(".".join(source.qualifiedName))
-        if target and isinstance(target, UML.NamedElement):
-            tail.set_text(".".join(target.qualifiedName))
-
-        return unsubscribe_all_on_destroy(
-            self.builder.get_object("dependency-editor"), self.watcher
+        builder = new_builder(
+            "dependency-editor",
+            "dependency-size-group",
+            binding=DependencyPropertyBinding(self.subject),
         )
 
-    def _on_subject_change(self, event):
-        self.update()
-
-    def update(self):
-        pass
+        return builder.get_object("dependency-editor")
 
 
-@PropertyPages.register(DependencyItem)
-class DependencyItemPropertyPage(PropertyPageBase):
-    """Dependency item editor."""
-
-    order = 20
-
+class DependencyItemPropertyBinding(GObject.Object):
     DEPENDENCIES = (
         UML.Dependency,
         UML.Usage,
@@ -71,41 +60,27 @@ class DependencyItemPropertyPage(PropertyPageBase):
         self.item = item
         self.event_manager = event_manager
         self.watcher = self.item.watcher()
-        self.builder = new_builder(
-            "dependency-item-editor",
-            signals={
-                "dependency-type-changed": (self._on_dependency_type_change,),
-                "automatic-changed": (self._on_auto_dependency_change,),
-            },
-        )
+        self.watcher.watch("subject", lambda *_: self.notify("dependency-type"))
 
-    def construct(self):
-        automatic = self.builder.get_object("automatic")
-        automatic.set_active(self.item.auto_dependency)
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
 
-        self.update()
+    @GObject.Property(type=bool, default=False)
+    def automatic(self):
+        return self.item.auto_dependency
 
-        self.watcher.watch("subject", self._on_subject_change)
+    @automatic.setter  # type: ignore[no-redef]
+    def automatic(self, automatic: bool):
+        with Transaction(self.event_manager):
+            self.item.auto_dependency = automatic
 
-        return unsubscribe_all_on_destroy(
-            self.builder.get_object("dependency-item-editor"), self.watcher
-        )
+    @GObject.Property(type=int)
+    def dependency_type(self):
+        return self.DEPENDENCIES.index(self.item.dependency_type)
 
-    def _on_subject_change(self, event):
-        self.update()
-
-    def update(self):
-        """Update dependency type combo box.
-
-        Disallow dependency type when dependency is established.
-        """
-        dropdown = self.builder.get_object("dependency-dropdown")
-        index = self.DEPENDENCIES.index(self.item.dependency_type)
-        dropdown.props.sensitive = not self.item.auto_dependency
-        dropdown.set_selected(index)
-
-    def _on_dependency_type_change(self, dropdown, _pspec):
-        cls = self.DEPENDENCIES[dropdown.get_selected()]
+    @dependency_type.setter  # type: ignore[no-redef]
+    def dependency_type(self, selected):
+        cls = self.DEPENDENCIES[selected]
         subject = self.item.subject
 
         if subject and type(subject) is not cls:
@@ -114,7 +89,22 @@ class DependencyItemPropertyPage(PropertyPageBase):
                 swap_element_type(subject, cls)
                 self.item.request_update()
 
-    def _on_auto_dependency_change(self, switch, gparam):
-        with Transaction(self.event_manager):
-            self.item.auto_dependency = switch.get_active()
-            self.update()
+
+@PropertyPages.register(DependencyItem)
+class DependencyItemPropertyPage(PropertyPageBase):
+    """Dependency item editor."""
+
+    order = 20
+
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+
+    def construct(self):
+        builder = new_builder(
+            "dependency-item-editor",
+            binding=DependencyItemPropertyBinding(self.item, self.event_manager),
+        )
+
+        return builder.get_object("dependency-item-editor")

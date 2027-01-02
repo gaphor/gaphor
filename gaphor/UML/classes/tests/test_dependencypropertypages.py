@@ -6,7 +6,7 @@ from gaphor.UML.classes.dependencypropertypages import (
 )
 
 
-def test_dependency_property_page(diagram, element_factory, event_manager):
+def test_dependency_property_page(element_factory):
     subject = element_factory.create(UML.Dependency)
     source = element_factory.create(UML.Class)
     source.name = "A"
@@ -15,7 +15,7 @@ def test_dependency_property_page(diagram, element_factory, event_manager):
     subject.client = source
     subject.supplier = target
 
-    property_page = DependencyPropertyPage(subject, event_manager)
+    property_page = DependencyPropertyPage(subject)
 
     widget = property_page.construct()
     head_title = find(widget, "head")

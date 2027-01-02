@@ -467,6 +467,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             <object class="GtkLabel" id="head">
               <property name="xalign">0</property>
               <property name="hexpand">1</property>
+              <property name="label" bind-source="binding" bind-property="head-type"
+                        bind-flags="sync-create"/>
               <style>
                 <class name="plaintext"/>
               </style>
@@ -491,6 +493,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             <object class="GtkLabel" id="tail">
               <property name="xalign">0</property>
               <property name="hexpand">1</property>
+              <property name="label" bind-source="binding" bind-property="tail-type"
+                        bind-flags="sync-create"/>
               <style>
                 <class name="plaintext"/>
               </style>
@@ -534,7 +538,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         <child>
           <object class="GtkSwitch" id="automatic">
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="automatic-changed" swapped="no"/>
+            <property name="active" bind-source="binding" bind-property="automatic"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -551,7 +556,10 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="dependency-type-changed" swapped="no"/>
+        <property name="selected" bind-source="binding" bind-property="dependency-type"
+                  bind-flags="bidirectional|sync-create"/>
+        <property name="sensitive" bind-source="binding" bind-property="automatic"
+                  bind-flags="sync-create|invert-boolean"/>
       </object>
     </child>
     <style>
