@@ -227,9 +227,32 @@ class ShowActivityParameterNodeTypePropertyPage(ShowTypedElementPropertyPage):
         return self.item.subject.parameter
 
 
+class ActivityParameterNodeDirectionPropertyBinding(GObject.Object):
+    DIRECTION = list(UML.Parameter.direction.type)
+
+    def __init__(self, subject, event_manager):
+        super().__init__()
+        self.subject = subject
+        self.event_manager = event_manager
+        self.watcher = subject.watcher()
+        self.watcher.watch("parameter.direction", lambda *_: self.notify("direction"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=int)
+    def direction(self) -> int:
+        return self.DIRECTION.index(self.subject.parameter.direction)
+
+    @direction.setter  # type: ignore[no-redef]
+    def direction(self, selected: int):
+        if 0 <= selected < len(self.DIRECTION):
+            with Transaction(self.event_manager, context="editing"):
+                self.subject.parameter.direction = self.DIRECTION[selected]
+
+
 @PropertyPages.register(UML.ActivityParameterNode)
 class ActivityParameterNodeDirectionPropertyPage(PropertyPageBase):
-    DIRECTION = list(UML.Parameter.direction.type)
     order = 40
 
     def __init__(self, subject: UML.ActivityParameterNode, event_manager):
@@ -243,19 +266,33 @@ class ActivityParameterNodeDirectionPropertyPage(PropertyPageBase):
 
         builder = new_builder(
             "parameter-direction-editor",
-            signals={
-                "parameter-direction-changed": (self._on_parameter_direction_changed,),
-            },
+            binding=ActivityParameterNodeDirectionPropertyBinding(
+                self.subject, self.event_manager
+            ),
         )
-
-        direction = builder.get_object("parameter-direction")
-        direction.set_selected(self.DIRECTION.index(self.subject.parameter.direction))
 
         return builder.get_object("parameter-direction-editor")
 
-    def _on_parameter_direction_changed(self, dropdown, _pspec):
-        with Transaction(self.event_manager):
-            self.subject.parameter.direction = self.DIRECTION[dropdown.get_selected()]
+
+class ShowActivityParameterNodeDirectionPropertyBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch("show_direction", lambda *_: self.notify("show-direction"))
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def show_direction(self) -> bool:
+        return self.item.show_direction
+
+    @show_direction.setter  # type: ignore[no-redef]
+    def show_direction(self, show_direction: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_direction = show_direction
 
 
 @PropertyPages.register(ActivityParameterNodeItem)
@@ -273,16 +310,9 @@ class ShowActivityParameterNodeDirectionPropertyPage(PropertyPageBase):
 
         builder = new_builder(
             "show-parameter-direction-editor",
-            signals={
-                "show-direction-changed": (self._on_show_direction_changed,),
-            },
+            binding=ShowActivityParameterNodeDirectionPropertyBinding(
+                self.item, self.event_manager
+            ),
         )
 
-        show_direction = builder.get_object("show-direction")
-        show_direction.set_active(self.item.show_direction)
-
         return builder.get_object("show-parameter-direction-editor")
-
-    def _on_show_direction_changed(self, button, _gspec):
-        with Transaction(self.event_manager):
-            self.item.show_direction = button.get_active()

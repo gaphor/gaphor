@@ -414,7 +414,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="parameter-direction-changed" swapped="no"/>
+        <property name="selected" bind-source="binding" bind-property="direction"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -435,7 +436,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         </child>
         <child>
           <object class="GtkSwitch" id="show-direction">
-            <signal name="notify::active" handler="show-direction-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-direction"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
