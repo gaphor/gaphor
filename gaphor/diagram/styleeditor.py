@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from gi.repository import Gdk, Gtk
 
 from gaphor.core import event_handler
@@ -20,7 +22,7 @@ class StylePropertyPage(PropertyPageBase):
     """A button to open a easy-to-use CSS editor."""
 
     order = 450
-    style_editor: "StyleEditor | None" = None
+    style_editor: StyleEditor | None = None
 
     def __init__(self, subject, event_manager, element_factory, main_window):
         super().__init__()
@@ -28,19 +30,19 @@ class StylePropertyPage(PropertyPageBase):
         self.event_manager = event_manager
         self.element_factory = element_factory
         self.main_window = main_window
-        self.watcher = subject.watcher() if subject else None
-        self.propertypages_builder = new_builder(
+
+    def construct(self):
+        if not self.subject:
+            return
+
+        builder = new_builder(
             "style-editor",
             signals={
                 "open-style-editor": (self._on_open_style_editor,),
             },
         )
 
-    def construct(self):
-        if not self.subject:
-            return
-        assert self.watcher
-        return self.propertypages_builder.get_object("style-editor")
+        return builder.get_object("style-editor")
 
     def _on_open_style_editor(self, button):
         if StylePropertyPage.style_editor:
