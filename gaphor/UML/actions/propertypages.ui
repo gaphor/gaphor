@@ -16,7 +16,8 @@
         <child>
           <object class="GtkSwitch" id="show-type">
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="show-type-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-underlying-type"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -42,7 +43,8 @@
         <child>
           <object class="GtkSwitch" id="horizontal">
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="horizontal-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="horizontal"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -66,7 +68,8 @@
     <child>
       <object class="GtkEntry" id="join-spec">
         <property name="focusable">1</property>
-        <signal name="changed" handler="join-spec-changed" swapped="no" />
+        <property name="text" bind-source="binding" bind-property="join-spec"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -137,7 +140,8 @@
     <child>
       <object class="GtkEntry" id="upper-bound">
         <property name="focusable">1</property>
-        <signal name="changed" handler="upper-bound-changed" swapped="no" />
+        <property name="text" bind-source="binding" bind-property="upper-bound"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -161,7 +165,8 @@
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="ordering-changed" swapped="no" />
+        <property name="selected" bind-source="binding" bind-property="ordering"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -183,7 +188,8 @@
         <child>
           <object class="GtkSwitch" id="show-ordering">
             <property name="focusable">1</property>
-            <signal name="notify::active" handler="show-ordering-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-ordering"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -251,9 +257,12 @@
     <child>
       <object class="GtkDropDown" id="behavior">
         <property name="enable-search">1</property>
+        <property name="model">behaviors</property>
         <property name="expression">
           <lookup type="LabelValue" name="label" />
         </property>
+        <property name="selected" bind-source="binding" bind-property="behavior"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -275,6 +284,8 @@
     <child>
       <object class="GtkEntry" id="value">
         <property name="focusable">1</property>
+        <property name="text" bind-source="binding" bind-property="value"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -296,6 +307,8 @@
     <child>
       <object class="GtkEntry" id="guard">
         <property name="focusable">1</property>
+        <property name="text" bind-source="binding" bind-property="guard"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -363,6 +376,11 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </style>
             <property name="height-request">112</property>
             <property name="focusable">1</property>
+            <property name="model">
+              <object class="GtkSingleSelection">
+                <property name="model">parameters</property>
+              </object>
+            </property>
             <child>
               <object class="GtkColumnViewColumn">
                 <property name="title" translatable="yes">Parameter Nodes</property>
@@ -407,7 +425,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="parameter-direction-changed" swapped="no"/>
+        <property name="selected" bind-source="binding" bind-property="direction"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -428,7 +447,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         </child>
         <child>
           <object class="GtkSwitch" id="show-direction">
-            <signal name="notify::active" handler="show-direction-changed" swapped="no" />
+            <property name="active" bind-source="binding" bind-property="show-direction"
+                      bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>
@@ -452,9 +472,12 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
     <child>
       <object class="GtkDropDown" id="type">
         <property name="enable-search">1</property>
+        <property name="model">classifiers</property>
         <property name="expression">
           <lookup type="LabelValue" name="label" />
         </property>
+        <property name="selected" bind-source="binding" bind-property="pin-type"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <child>
@@ -471,7 +494,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         <child>
           <object class="GtkEntry" id="multiplicity-lower">
             <property name="focusable">1</property>
-            <signal name="changed" handler="multiplicity-lower-changed" swapped="no" />
+            <property name="text" bind-source="binding" bind-property="multiplicity-lower"
+                  bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
         <child>
@@ -484,7 +508,8 @@ Use &lt;b&gt;-&lt;/b&gt;/&lt;b&gt;=&lt;/b&gt; to move items up or down.</propert
         <child>
           <object class="GtkEntry" id="multiplicity-upper">
             <property name="focusable">1</property>
-            <signal name="changed" handler="multiplicity-upper-changed" swapped="no" />
+            <property name="text" bind-source="binding" bind-property="multiplicity-upper"
+                  bind-flags="bidirectional|sync-create"/>
           </object>
         </child>
       </object>

@@ -40,8 +40,7 @@ class ControlFlowItem(Named, LinePresentation):
 
         self.watch("subject[NamedElement].name")
         self.watch("subject[Element].appliedStereotype.classifier.name")
-
-        self.watch("subject[ControlFlow].guard")
+        self.watch("subject[ActivityEdge].guard[LiteralString].value")
 
         self.draw_tail = draw_arrow_tail
 
@@ -75,6 +74,6 @@ class ObjectFlowItem(Named, LinePresentation):
 
         self.watch("subject[NamedElement].name")
         self.watch("subject[Element].appliedStereotype.classifier.name")
-        self.watch("subject[ObjectFlow].guard")
+        self.watch("subject[ActivityEdge].guard[LiteralString].value")
 
         self.draw_tail = draw_arrow_tail

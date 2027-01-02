@@ -27,7 +27,8 @@
             </items>
           </object>
         </property>
-        <signal name="notify::selected" handler="message-combo-changed" swapped="no"/>
+        <property name="selected" bind-source="binding" bind-property="message_sort"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>
@@ -49,9 +50,12 @@
     <child>
       <object class="GtkDropDown" id="element-type">
         <property name="enable-search">1</property>
+        <property name="model">classifiers</property>
         <property name="expression">
           <lookup type="LabelValue" name="label" />
         </property>
+        <property name="selected" bind-source="binding" bind-property="represents"
+                  bind-flags="bidirectional|sync-create"/>
       </object>
     </child>
     <style>

@@ -34,7 +34,7 @@ class ImagePropertyPage(PropertyPageBase):
             "picture-editor",
             signals={
                 "select-picture": (self._on_select_picture_clicked,),
-                "set-default-size": (self._on_default_size_clicked),
+                "set-default-size": (self._on_default_size_clicked,),
             },
         )
         return builder.get_object("picture-editor")

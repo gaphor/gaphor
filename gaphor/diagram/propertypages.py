@@ -9,7 +9,8 @@ from __future__ import annotations
 import abc
 import html
 import textwrap
-from collections.abc import Iterator
+import typing
+from collections.abc import Callable, Iterator
 
 import gaphas.item
 from gaphas.segment import Segment
@@ -37,11 +38,27 @@ class LabelValue(GObject.Object):
         return self._value
 
 
-def new_resource_builder(package, property_pages="propertypages"):
+class _NewBuilder(typing.Protocol):
+    def __call__(  # type: ignore[explicit-any]
+        self,
+        *object_ids: str,
+        signals: dict[str, tuple[Callable] | tuple[Callable, typing.Any]] | None = None,
+        binding: GObject.Object | dict[str, GObject.Object] | None = None,
+    ) -> Gtk.Builder: ...
+
+
+def new_resource_builder(
+    package: str, property_pages: str = "propertypages"
+) -> _NewBuilder:
     def new_builder(*object_ids, signals=None, binding=None):
         builder = Gtk.Builder(signals)
-        if binding:
+
+        if isinstance(binding, dict):
+            for name, obj in binding.items():
+                builder.expose_object(name, obj)
+        elif binding:
             builder.expose_object("binding", binding)
+
         builder.add_objects_from_string(
             translated_ui_string(package, f"{property_pages}.ui"), object_ids
         )
@@ -118,20 +135,6 @@ def help_link(builder, help_widget, popover):
     click_handler = Gtk.GestureClick.new()
     click_handler.connect("released", on_activate)
     help.add_controller(click_handler)
-
-
-def handler_blocking(widget, event_name, widget_handler):
-    changed_id = widget.connect(event_name, widget_handler)
-
-    def handler_wrapper(func):
-        def _handler(event):
-            widget.handler_block(changed_id)
-            func(event)
-            widget.handler_unblock(changed_id)
-
-        return _handler
-
-    return handler_wrapper
 
 
 def _do_unparent(widget, _pspec, watcher):

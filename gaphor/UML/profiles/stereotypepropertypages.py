@@ -49,6 +49,29 @@ class StereotypePage(PropertyPageBase):
         return builder.get_object("stereotypes-editor")
 
 
+class ShowStereotypeBinding(GObject.Object):
+    def __init__(self, item, event_manager):
+        super().__init__()
+        self.item = item
+        self.event_manager = event_manager
+        self.watcher = item.watcher()
+        self.watcher.watch(
+            "show_stereotypes", lambda *_: self.notify("show-stereotypes")
+        )
+
+    def do_dispose(self):
+        self.watcher.unsubscribe_all()
+
+    @GObject.Property(type=bool, default=False)
+    def show_stereotypes(self) -> bool:
+        return self.item.show_stereotypes
+
+    @show_stereotypes.setter  # type: ignore[no-redef]
+    def show_stereotypes(self, show_stereotypes: bool):
+        with Transaction(self.event_manager, context="editing"):
+            self.item.show_stereotypes = show_stereotypes
+
+
 @PropertyPages.register(Presentation)
 class ShowStereotypePage(PropertyPageBase):
     order = 41
@@ -68,19 +91,10 @@ class ShowStereotypePage(PropertyPageBase):
 
         builder = new_builder(
             "show-stereotypes-editor",
-            signals={
-                "show-stereotypes-changed": (self._on_show_stereotypes_change,),
-            },
+            binding=ShowStereotypeBinding(self.item, self.event_manager),
         )
 
-        show_stereotypes = builder.get_object("show-stereotypes")
-        show_stereotypes.set_active(self.item.show_stereotypes)
-
         return builder.get_object("show-stereotypes-editor")
-
-    def _on_show_stereotypes_change(self, button, gparam):
-        with Transaction(self.event_manager):
-            self.item.show_stereotypes = button.get_active()
 
 
 def stereotype_set_model_with_interaction(stereotype_list, model):
